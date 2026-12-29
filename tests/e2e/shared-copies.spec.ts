@@ -6,7 +6,6 @@ import { panelConsentTitle } from "../../src/core/plugins/consentWords";
 import { APP_GIT_IDENTITY } from "../../src/core/workspace/git";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { SHARE_AGREEMENT_FIELD } from "../../src/shared/listingShare";
-import { shareWords } from "../../src/shared/vocabulary";
 import { scratchDir } from "../helpers/scratchDirs";
 import { cardBody } from "./frames";
 import { STUB_LOGIN, STUB_USER_ID, seedGitHubSignIn } from "./githubStub";
@@ -436,7 +435,10 @@ test("sharing from the app leaves both copies level, and a new version leaves ou
         .locator("[data-inf-call-share]")
         .locator(`input[name="${SHARE_AGREEMENT_FIELD}"]`),
     );
-    await pressKey(page.getByRole("button", { name: shareWords("list"), exact: true }), "Enter");
+    await pressKey(
+      page.getByRole("button", { name: m.listingPublishButton(), exact: true }),
+      "Enter",
+    );
     await expect.poll(() => hub.pulls.length, { timeout: 60_000 }).toBe(sent + 1);
     // The registry takes a listing only once its author agreed.
     await expect.poll(() => hub.comments.length, { timeout: 60_000 }).toBe(agreed + 1);
