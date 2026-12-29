@@ -159,8 +159,10 @@ export function sshLaunch(
     StrictHostKeyChecking: "no",
     UserKnownHostsFile: "/dev/null",
     GlobalKnownHostsFile: "/dev/null",
-    // This ssh gives the line to a shell.
-    ProxyCommand: `'${windows.replaceAll("\\", "/")}/System32/hvc.exe' nc -t vsock ${vm} ${SSH_PORT}`,
+    // At its end Git's ssh tells this program to hang up. Were that a program of Windows, the hangup would
+    // reach every program whose parent had its number before it, and all they started (the MSYS2 runtime's
+    // `exit_process_tree`). So a shell that ignores it stands between.
+    ProxyCommand: `/usr/bin/sh -c 'trap "" HUP; "${windows.replaceAll("\\", "/")}/System32/hvc.exe" nc -t vsock ${vm} ${SSH_PORT}; :'`,
     SendEnv: "WORKENV_V_*",
   };
   return {

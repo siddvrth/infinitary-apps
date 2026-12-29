@@ -1,13 +1,21 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:net";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { awkwardWord } from "../../../tests/helpers/awkwardWords";
 import { mulberry32 } from "../../../tests/helpers/generatedCalls";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { gitSsh, sshLaunch } from "../../../worker-environments/drivers/windows/hyperv.ts";
 import { CONTAINER_RUNTIMES, isWindowsRuntime } from "../../shared/runsIn";
 import { configureGitRoute, hostEnv } from "../hostEnv";
 import { containedFile } from "../pi/cardImages";
@@ -246,3 +254,38 @@ describe.skipIf(process.platform !== "win32" || !RUNTIME)("a task in a Windows P
     expect(await here.copyInside(TASK)).toBeUndefined();
   });
 });
+
+// Bug: as Git's ssh ended, it told its way there to hang up, and that ended every program whose
+// parent once had the same number. The number is not ours to choose, so a child stands for them here.
+it.skipIf(process.platform !== "win32" || RUNTIME !== "hyperv")(
+  "ends no other program with a command in a Hyper-V machine",
+  async () => {
+    const ssh = gitSsh(hostEnv()) as string;
+    const windows = scratchDir("ssh-end-");
+    mkdirSync(join(windows, "System32"));
+    copyFileSync(process.execPath, join(windows, "System32", "hvc.exe"));
+    // Node run as `hvc.exe nc ...` starts the file `nc`. It says what no ssh server does, so ssh ends first.
+    const bystander = join(windows, "bystander");
+    writeFileSync(
+      join(windows, "nc"),
+      `const { pid } = require("node:child_process").spawn(${JSON.stringify(join(dirname(ssh), "sleep.exe"))}, ["30"], { detached: true, stdio: "ignore", windowsHide: true });
+require("node:fs").writeFileSync(${JSON.stringify(bystander)}, String(pid));
+setTimeout(() => process.stdout.write("\\0\\n"), 1000);
+setTimeout(() => process.exit(), 4000);\n`,
+    );
+    const launch = sshLaunch({ ssh, vm: "none", key: join(windows, "key") }, windows, ["true"]);
+    const child = spawn(launch.command, launch.args, { cwd: windows, env: hostEnv() });
+    const said = text(child.stderr);
+    const code = await new Promise((done) => child.once("close", done));
+    const pid = Number(readFileSync(bystander, "utf8"));
+    try {
+      expect(code, await said).toBe(255);
+      await new Promise((done) => setTimeout(done, 2_000));
+      expect(() => process.kill(pid, 0)).not.toThrow();
+    } finally {
+      try {
+        process.kill(pid);
+      } catch {}
+    }
+  },
+);
