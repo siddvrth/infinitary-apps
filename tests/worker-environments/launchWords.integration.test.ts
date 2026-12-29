@@ -37,7 +37,7 @@ const wordsFrom = (rng: () => number, most: number) =>
 const NAMES = ["PATH", "LD_PRELOAD", "TOKEN", "IFS"];
 const REACHES = { vm: "0a1b", key: "C:\\keys\\one two" };
 const LAUNCHES: Record<string, (whose: "task", ...rest: Parameters<Launcher>) => Launch> = {
-  wsl: (whose, ...rest) => wslLaunch("workenv-1", whose, ...rest),
+  wsl: (whose, ...rest) => wslLaunch("0a1b", whose, ...rest),
   hyperv: (whose, ...rest) => {
     const { words, given } = guestCommand(whose, ...rest);
     return sshLaunch(REACHES, "C:\\Windows", words, given);

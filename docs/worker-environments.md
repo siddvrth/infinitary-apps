@@ -73,6 +73,9 @@ it downloads the image from its registry (`registry.ts`), checks each part by it
   Every distribution shares one kernel and one network, so the image does not run as the distribution's own system.
   It is a folder in it, and `guest/start.pl` runs it with namespaces, a size and a range of users of its own.
   Its programs reach the network through `slirp4netns`, and nothing reaches them.
+  The driver starts everything in a distribution by the id WSL keeps for it, never by its name:
+  while WSL makes or removes one distribution, a look for another by its name, and a list of them, can fail.
+  A list that failed is asked again, and whether an environment is still there is told by its own disk file.
 - **Hyper-V** gives each a virtual machine of its own (`hyperv.ts`), with Debian's cloud image as its system, pinned by its digest, and the same `start.pl` inside it.
   The driver reaches a machine with Windows' own `ssh.exe` over the socket Hyper-V has between Windows and each machine, so one with no network has a way in and no other computer has.
   Its key is made for that machine alone and goes with it.
@@ -85,6 +88,7 @@ The lease of an environment starts when it is ready, and one that nobody finishe
 
 A program on Windows cannot run the driver's shell script, and ending a Node program leaves what it started.
 So the exec face of these two is also called (`ExecFace`): it names the one program to start, `wsl.exe` or `ssh.exe`, and whose failure its end was.
+`wsl.exe` ends its own failures with -1, which no command in a Linux can, so such an end is always the provider's and the same command may be tried again.
 
 ## In the app
 

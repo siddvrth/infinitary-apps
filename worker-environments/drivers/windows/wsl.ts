@@ -15,7 +15,7 @@ import type {
   RuntimeHost,
 } from "../container/runtimes.ts";
 import { lastLine, output } from "../container/runtimes.ts";
-import type { WindowsRuntime } from "./exec.ts";
+import { NO_START, type WindowsRuntime } from "./exec.ts";
 import { foundIn, KeptFolders } from "./kept.ts";
 import { powershell } from "./powershell.ts";
 import { Images } from "./registry.ts";
@@ -55,9 +55,19 @@ const NAME_SERVER = "10.0.2.3";
 /** WSL gives its machine half the memory unless told otherwise, and that machine's Linux keeps some. */
 const MEMORY_SHARE = 0.5;
 const USABLE = 0.9;
-/** The first that has every limit in one place, cgroup version 2. */
-const OLDEST = [2, 5];
+/** The first published with its source, which says how it takes a distribution by its id. */
+const OLDEST = [2, 6];
 const START_MS = 60_000;
+/** Where WSL keeps this account's distributions, each under its id. */
+const REGISTRY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss";
+/**
+ * Every look at more than one distribution, by a name or for a list, fails
+ * with this while WSL makes or removes another one, so it says nothing about
+ * the one asked for. Its words are in the person's language, and this is not.
+ */
+const BUSY = /\bWSL_E_DISTRO_NOT_FOUND\b/;
+/** WSL ends every failure it says with its code, but not the one of having no distribution at all. */
+const CODED = /\bWsl\/\S+/;
 
 /**
  * The distribution keeps nothing of Windows: no drive, no Windows program and
@@ -79,18 +89,25 @@ enabled=false
 default=root
 `;
 
-/** How a command starts in a distribution. */
-export function wslLaunch(distribution: string, whose: For, ...rest: Parameters<Launcher>): Launch {
+/** How a command starts in a distribution, by its id: a look for its name can fail (`BUSY`). */
+export function wslLaunch(id: string, whose: For, ...rest: Parameters<Launcher>): Launch {
   const { words, given } = guestCommand(whose, ...rest);
   return {
     command: "wsl.exe",
-    args: ["--distribution", distribution, "--cd", "/", "--exec", ...words],
+    args: ["--distribution-id", id, "--cd", "/", "--exec", ...words],
     // WSLENV names what crosses, with no flag, so each value crosses as it is.
     env: { ...given, WSLENV: Object.keys(given).join(":"), WSL_UTF8: "1" },
   };
 }
 
-type More = { network: "none" | "open" };
+type More = { network: "none" | "open"; id: string };
+
+/** Between two looks at a WSL that is busy, and the most looks at whether one distribution runs. */
+const PAUSE_MS = 50;
+const LOOKS = 20;
+
+/** WSL's own word for what went wrong, or else the first line of what it said. */
+const reasonIn = (said: string) => CODED.exec(said)?.[0] ?? said.trim().split(/\r?\n/)[0] ?? "";
 
 const namesIn = ({ stdout }: Pick<Output, "stdout">) =>
   stdout.split(/\r?\n/).map((line) => line.trim());
@@ -166,13 +183,23 @@ export class Wsl implements WindowsRuntime {
       yield ARCHIVE_END;
     };
     const make = async () => {
-      await this.#import(name, this.#kept.at(name, "disk"), archive());
-      return { network };
+      await this.#import(name, this.#kept.at(name, "disk"), archive);
+      return { network, id: await this.#idOf(name) };
     };
     await this.#kept.make(name, labels, make, () => this.#unregister(name));
   }
 
-  async #import(name: string, disk: string, archive: AsyncIterable<Buffer>): Promise<void> {
+  /** WSL looks through every distribution for the name before it reads the archive. */
+  async #import(name: string, disk: string, archive: () => AsyncIterable<Buffer>): Promise<void> {
+    const deadline = Date.now() + START_MS;
+    while (!(await this.#importOnce(name, disk, archive()))) {
+      if (Date.now() > deadline) throw providerFailed("wsl --import: WSL stayed busy", true);
+      await setTimeout(PAUSE_MS);
+    }
+  }
+
+  /** False when WSL was busy with another distribution, and made nothing. */
+  async #importOnce(name: string, disk: string, archive: AsyncIterable<Buffer>): Promise<boolean> {
     const child = spawn("wsl.exe", ["--import", name, disk, "-", "--version", "2"], {
       env: this.#spawnEnv(),
       stdio: ["pipe", "pipe", "pipe"],
@@ -195,21 +222,53 @@ export class Wsl implements WindowsRuntime {
         },
       ),
     ]);
-    if (code === 0 && !sent) return;
+    if (code === 0 && !sent) return true;
     if (sent instanceof EnvironmentError) throw sent;
     // A pipe that closed early is WSL's own refusal, which it says in words.
     const closed =
       sent && "code" in sent && ["EPIPE", "EOF", "ECONNRESET"].includes(`${sent.code}`);
     if (sent && !closed) throw refused("base.image", sent.message);
+    if (BUSY.test(said)) return false;
     throw providerFailed(`wsl --import: ${lastLine(said) || code}`, true);
   }
 
-  /** WSL's own names for the distributions of this account. */
-  async #registered(which: "--running" | "--all"): Promise<string[]> {
-    const { code, stdout } = await this.#call(["--list", "--quiet", which]);
-    // With no distribution at all this is a failure with words, as an ended WSL's is.
-    if (code !== 0) await this.host();
-    return code === 0 ? namesIn({ stdout }) : [];
+  /**
+   * The id WSL gave a distribution, which only its registry tells. Without its
+   * braces: git quotes a word that has one, and wsl.exe reads an id with the quotes.
+   */
+  async #idOf(name: string): Promise<string> {
+    const words = ["query", REGISTRY, "/s", "/f", name, "/d", "/e"];
+    const deadline = Date.now() + START_MS;
+    for (;;) {
+      const { stdout } = await output("reg.exe", words, () => this.#spawnEnv());
+      const id = /\\\{([0-9a-f-]{36})\}\s/i.exec(stdout)?.[1];
+      if (id) return id;
+      if (Date.now() > deadline) throw providerFailed("WSL kept no such distribution", true);
+      await setTimeout(PAUSE_MS);
+    }
+  }
+
+  async #id(name: string): Promise<string> {
+    const kept = await this.#kept.read(name);
+    if (!kept) throw providerFailed("the distribution was removed", false);
+    return kept.more.id;
+  }
+
+  /** WSL's own names for this account's distributions that run. A list that failed is never an empty one. */
+  async #running(): Promise<string[]> {
+    const deadline = Date.now() + START_MS;
+    for (;;) {
+      const { code, stdout, stderr } = await this.#call(["--list", "--quiet", "--running"]);
+      const said = stdout + stderr;
+      if (code === 0) return namesIn({ stdout });
+      if (!BUSY.test(said) || Date.now() > deadline) {
+        // Its own failure comes first, such as a WSL that was removed.
+        await this.host();
+        if (!CODED.test(said)) return [];
+        throw providerFailed(`wsl --list: ${reasonIn(said)}`, true);
+      }
+      await setTimeout(PAUSE_MS);
+    }
   }
 
   /** WSL refuses this for a while when it is busy with other distributions, or with this one's end. */
@@ -244,13 +303,25 @@ export class Wsl implements WindowsRuntime {
       return undefined;
     }
     const startedAt = await this.#kept.startedAt(name);
-    const running =
-      startedAt !== undefined &&
-      (await this.#registered("--running")).includes(name) &&
-      (await this.#run(name, "root", "exit 0", [])).code === 0;
+    const running = startedAt !== undefined && (await this.#runs(name, kept.more.id));
     // Someone can remove a distribution with WSL's own command.
-    if (!running && !(await this.#registered("--all")).includes(name)) return undefined;
+    if (!running && !(await this.#disk(name))) return undefined;
     return foundIn(name, kept.labels, running, startedAt);
+  }
+
+  /** A command starts a distribution that has ended, so only one that WSL says is running is asked. */
+  async #runs(name: string, id: string): Promise<boolean> {
+    for (let look = 1; ; look++) {
+      if (!(await this.#running()).includes(name)) return false;
+      try {
+        return (await this.#run(id, "root", "exit 0", [])).code === 0;
+      } catch (error) {
+        // It can have ended between the two.
+        if (!(await this.#disk(name))) return false;
+        if (look === LOOKS) throw error;
+        await setTimeout(PAUSE_MS);
+      }
+    }
   }
 
   async list(label: string, value: string): Promise<Found[]> {
@@ -260,8 +331,9 @@ export class Wsl implements WindowsRuntime {
   }
 
   async start(name: string): Promise<void> {
+    const id = await this.#id(name);
     const log = this.#kept.at(name, `start-${process.pid}-${Date.now()}.log`);
-    await this.#hold(name, log);
+    await this.#hold(id, log);
     const deadline = Date.now() + START_MS;
     for (;;) {
       const said = await readFile(log, "utf8").catch(() => "");
@@ -276,7 +348,7 @@ export class Wsl implements WindowsRuntime {
       await setTimeout(50);
     }
     if ((await this.#kept.read(name))?.more.network === "open") {
-      await this.#run(name, "root", NAME_SERVERS, [`nameserver ${NAME_SERVER}`]);
+      await this.#run(id, "root", NAME_SERVERS, [`nameserver ${NAME_SERVER}`]);
     }
     await this.#kept.markStarted(name);
   }
@@ -287,8 +359,8 @@ export class Wsl implements WindowsRuntime {
    * console: Node gives a program that outlives it none, so PowerShell starts
    * this one, with a console nobody sees.
    */
-  async #hold(name: string, log: string): Promise<void> {
-    const words = ["--distribution", name, "--cd", "/", "--exec"];
+  async #hold(id: string, log: string): Promise<void> {
+    const words = ["--distribution-id", id, "--cd", "/", "--exec"];
     await powershell(
       "Start-Process wsl.exe -WindowStyle Hidden -ArgumentList $given.words -RedirectStandardOutput $given.log",
       { words: [...words, ...START], log },
@@ -296,22 +368,26 @@ export class Wsl implements WindowsRuntime {
     );
   }
 
-  #run(name: string, whose: For, script: string, args: readonly string[]): Promise<Output> {
-    const launch = wslLaunch(name, whose, shell(script, args), {});
-    return output(launch.command, launch.args, () => this.#spawnEnv(launch.env));
+  async #run(id: string, whose: For, script: string, args: readonly string[]): Promise<Output> {
+    const launch = wslLaunch(id, whose, shell(script, args), {});
+    const ran = await output(launch.command, launch.args, () => this.#spawnEnv(launch.env));
+    if (NO_START.has(ran.code))
+      throw providerFailed(`wsl.exe: ${reasonIn(ran.stdout + ran.stderr)}`, true);
+    return ran;
   }
 
-  run(
+  async run(
     name: string,
     script: string,
     args: readonly string[] = [],
     asKeeper = false,
   ): Promise<Output> {
-    return this.#run(name, asKeeper ? "root" : "driver", script, args);
+    return this.#run(await this.#id(name), asKeeper ? "root" : "driver", script, args);
   }
 
-  opened(name: string): Promise<Launcher> {
-    return Promise.resolve((command, values) => wslLaunch(name, "task", command, values));
+  async opened(name: string): Promise<Launcher> {
+    const id = await this.#id(name);
+    return (command, values) => wslLaunch(id, "task", command, values);
   }
 
   remove(name: string): Promise<void> {

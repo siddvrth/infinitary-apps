@@ -9,13 +9,14 @@ export interface WindowsRuntime extends Runtime {
   opened(handle: string): Promise<Launcher>;
 }
 
+/** How a program of Windows itself ends that failed with -1, as Node reads it. No command in a Linux ends so. */
+export const NO_START: ReadonlySet<number | null> = new Set([2 ** 32 - 1, -1]);
 /**
  * The ends that can be the way there rather than the command: 125 is the
- * guest script's word for an environment that does not run, 255 ssh's for a
- * connection it has not, and wsl.exe's own failures end with -1, which Node
- * reads as the last of the unsigned numbers.
+ * guest script's word for an environment that does not run, and 255 ssh's
+ * for a connection it has not.
  */
-const UNSURE = new Set<number | null>([null, 125, 255, 2 ** 32 - 1, -1]);
+const UNSURE = new Set<number | null>([null, 125, 255, ...NO_START]);
 
 function refuseName(name: string): void {
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
@@ -61,6 +62,9 @@ export class WindowsExec implements ExecFace {
       }
       const found = await this.#runtime.inspect(nameOf(id));
       if (!found) return refused("id", "no such environment").failure;
+      if (found.running && NO_START.has(code)) {
+        return { kind: "provider", message: "Windows could not run the command", retry: true };
+      }
       if (found.running) return undefined;
       return { kind: "provider", message: "the environment has stopped", retry: false };
     } catch (error) {
