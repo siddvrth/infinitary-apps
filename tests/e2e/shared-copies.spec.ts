@@ -238,6 +238,20 @@ test("Mine says which copy of a shared panel is ahead, and what changed in words
     await expect(row(page).locator('[data-copy="in-step"]')).toBeAttached();
   });
 
+  await test.step("signed out of GitHub, Mine asks for the sign-in beside the last line it read", async () => {
+    hub.commit(HOME, "main", { "panel.tsx": `${panel}\n// Fixed.\n` }, FIX);
+    await openMine(page);
+    await expect(line(page)).toHaveText(m.communityCopyTheirs(version), { timeout: 30_000 });
+    hub.commit(HOME, "main", { "panel.tsx": panel }, "Undo the summer hour");
+    await page.evaluate(() => window.infinitary.forges.signOut("github.com"));
+    await openMine(page);
+    await expect(row(page).locator('[data-copy-read="signed-out"]')).toContainText(
+      m.communityCopySignedOut(),
+      { timeout: 30_000 },
+    );
+    await expect(line(page)).toHaveText(m.communityCopyTheirs(version));
+  });
+
   // Nothing in all this wrote to GitHub.
   expect(hub.asked).toBe(0);
 });
