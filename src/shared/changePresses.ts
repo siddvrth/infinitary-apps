@@ -115,6 +115,10 @@ export const CHANGE_PRESSES: { [C in ViewInvokeChannel]?: PressClass<C> } = {
     shows: "nothing",
     why: "An open: the task's browser says whether it takes the page",
   },
+  "inf:settings:listings:link": {
+    shows: "working",
+    why: "Keep to myself and a match are answered with which copy is ahead, which takes both copies' files to say",
+  },
 };
 
 /**
