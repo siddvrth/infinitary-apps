@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ShareAskFacts } from "@shared/listingShare";
 import type { Listing } from "@shared/listings";
@@ -48,6 +48,8 @@ let listings: Listing[] | null;
 let signedIn: boolean;
 let now: number;
 let copies: SharedCopies;
+/** Runs once as the next read of GitHub begins, its link already in hand. */
+let asReadBegins: (() => void) | undefined;
 /** The shared copy's files at the share, whose ids differ from the person's own. */
 let shared: Record<string, string>;
 let first: string;
@@ -116,6 +118,7 @@ beforeEach(async () => {
   first = hub.commit(HOME, "main", shared, "Share Tokyo clock 1.0.0");
   listings = [listing()];
   signedIn = true;
+  asReadBegins = undefined;
   const db = freshDatabase();
   tasks = new TaskService({ db });
   store = new SharedCopyStore(db);
@@ -123,9 +126,17 @@ beforeEach(async () => {
     store,
     workspaceDir: workspace,
     scratchDir: join(root, "scratch"),
-    items: async () => [{ ...CLOCK, name: "Tokyo", folder: join(workspace, "tokyo-clock") }],
+    items: async () =>
+      [{ ...CLOCK, name: "Tokyo", folder: join(workspace, "tokyo-clock") }].filter(({ folder }) =>
+        existsSync(folder),
+      ),
     login: () => (signedIn ? AUTHOR.login : undefined),
-    github: () => (signedIn ? new ShareGitHub(hub) : undefined),
+    github: () => {
+      const begins = asReadBegins;
+      asReadBegins = undefined;
+      begins?.();
+      return signedIn ? new ShareGitHub(hub) : undefined;
+    },
     held: async () => listings,
     facts: async () => ({ adds: null, of: () => ({}) }),
     tasks,
@@ -348,11 +359,14 @@ describe("reading GitHub", () => {
     const from = await copies.drafting("another", CLOCK, undefined);
     if (!from?.state) throw new Error("the person's own files were not read");
     const { state } = from;
-    const reading = copies.refreshDaily();
-    shared = { ...shared, "panel.tsx": "shared, again\n" };
-    const next = hub.commit(HOME, "main", shared, "Share Tokyo clock 1.1.0");
-    copies.sent(facts(next, { own: { item: CLOCK, state } }), now);
-    await reading;
+    let next = "";
+    asReadBegins = () => {
+      shared = { ...shared, "panel.tsx": "shared, again\n" };
+      next = hub.commit(HOME, "main", shared, "Share Tokyo clock 1.1.0");
+      copies.sent(facts(next, { own: { item: CLOCK, state } }), now);
+    };
+    await copies.refreshDaily();
+    expect(store.get(LISTED)?.shared.commit).toBe(next);
     expect(store.get(LISTED)?.reading?.commit).toBe(next);
     expect((await mine())?.copy?.stands).toBe("in-step");
   });
@@ -386,10 +400,11 @@ describe("reading GitHub", () => {
   });
 });
 
-it("reads an item its folder left as no shared item, and keeps its link for its return", async () => {
+it("asks nothing of an item whose folder left, and keeps its link for its return", async () => {
   sharedBefore();
   await copies.fill();
   rmSync(join(workspace, "tokyo-clock"), { recursive: true });
   await expect(copies.refreshDaily()).resolves.toBeUndefined();
+  expect(store.get(LISTED)?.asked).toBeUndefined();
   expect(store.get(LISTED)?.item).toBe(CLOCK.id);
 });
