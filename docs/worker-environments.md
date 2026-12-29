@@ -3,7 +3,7 @@
 Infinitary drafts an open standard for the places an agent orchestrator's workers run: containers, virtual machines and cloud sandboxes.
 The standard's own text is `worker-environments/README.md`, and it speaks to every orchestrator, not to this app.
 This page owns how the app holds to it.
-A project can keep its crew's commands in a local container or in a virtual machine on a Mac (below, "In the app"); cloud sandboxes have no place in the app yet.
+A project can keep its crew's commands in a local container, or on a Windows PC in a Linux of WSL's or Hyper-V's (below, "In the app"); cloud sandboxes have no place in the app yet.
 
 ## What is where
 
@@ -17,8 +17,7 @@ A project can keep its crew's commands in a local container or in a virtual mach
   git's address for a repository inside (`git.ts`) and a worker's journal (`journal.ts`).
 - `worker-environments/helpers/`: the scripts an orchestrator copies inside, in shell and one in Perl, for the journal, for a carried service and for one connection to a port inside.
 - `worker-environments/drivers/container/`: the driver for the `docker`, `podman` and Apple `container` command lines.
-- `worker-environments/drivers/tart/`: Tart's virtual machines behind that same driver, which reaches a runtime only through the `Runtime` type in `container/runtimes.ts`.
-- `worker-environments/drivers/exec-face.sh`: what the exec faces of both share.
+- `worker-environments/drivers/windows/`: WSL and Hyper-V under that same driver, which keeps its rules (below, "A Linux on Windows").
 - `worker-environments/kit/`: the checks that run against any driver.
 - `src/core/environments/driverHost.ts`: the one way the app's code reaches a driver.
 - `src/core/environments/taskEnvironments.ts`: the containers and virtual machines of one computer's tasks.
@@ -26,6 +25,8 @@ A project can keep its crew's commands in a local container or in a virtual mach
 - `src/core/workspace/insideCopy.ts`: a working copy that lives inside, and its mirror here.
 - `src/core/environments/taskFiles.ts`: the task's folders that live inside.
 - `src/core/pi/insideTools.ts`: a Pi session's file tools on files inside.
+- `src/core/environments/insidePaths.ts`: a Windows PC's paths inside a task's Linux.
+- `src/core/environments/enterScript.ts`: the file that stands in for `bash`.
 
 Plain Node starts the driver and the kit from their TypeScript, so everything under `worker-environments/` imports with `.ts` endings and uses no package.
 Nothing there imports the app.
@@ -62,24 +63,28 @@ A process that left both there, as one that made itself a daemon does, outlives 
 A runtime inside a virtual machine can mount an empty folder in place of one it was not given.
 The driver puts a file with a random name in a shared workspace, looks for it inside, removes it, and refuses the workspace when it was not there.
 
-## What the Tart driver remembers
+## A Linux on Windows
 
-Tart keeps no labels, so a machine's name is `workenv-<owner's digest>-<id's digest>`, and a list by owner reads the names.
-The labels, size, system and network are in the driver's folder for the id, written before the machine is cloned.
-A machine whose name has another owner's digest is never read, stopped or deleted.
+`drivers/windows/` gives the container driver two more runtimes, and `ContainerDriver` keeps every rule above for them.
+Neither has an engine that runs an image, so the driver does that part itself:
+it downloads the image from its registry (`registry.ts`), checks each part by its digest, and lays the layers over each other as the image specification says (`layers.ts`).
 
-- **Its process.**
-  `tart run` holds a machine for as long as it runs, so the driver starts it apart from itself, and a driver's end leaves the machine running.
-- **Pause** saves the machine's memory and ends that process.
-  One caller at a time does it, under a lock that ends with the caller, because a second word to a machine being saved loses its memory.
-  A machine's clock stands still while it is paused, so the driver sets it after each start and resume.
-- **No network.**
-  From Tart 2.42 the driver gives the guest a network whose other end nobody reads, which needs no administrator.
-  Tart's own way, Softnet, does need one.
-  An older Tart cannot do the driver's way, nor start a paused Linux guest again, so there the driver claims neither and refuses both by name.
-- **Images.**
-  A clone never deletes the person's other images to make room (`TART_NO_AUTO_PRUNE`).
-- **Two macOS guests.** macOS runs at most two on one Mac, whichever program started them, so a third start fails as the provider's and may be tried again.
+- **WSL** gives each environment a distribution of its own (`wsl.ts`).
+  Every distribution shares one kernel and one network, so the image does not run as the distribution's own system.
+  It is a folder in it, and `guest/start.pl` runs it with namespaces, a size and a range of users of its own.
+  Its programs reach the network through `slirp4netns`, and nothing reaches them.
+- **Hyper-V** gives each a virtual machine of its own (`hyperv.ts`), with Debian's cloud image as its system, pinned by its digest, and the same `start.pl` inside it.
+  The driver reaches a machine with Windows' own `ssh.exe` over the socket Hyper-V has between Windows and each machine, so one with no network has a way in and no other computer has.
+  Its key is made for that machine alone and goes with it.
+  Its network is Hyper-V's Default Switch, which a Windows Server does not have; there `WORKENV_HYPERV_SWITCH` names one, or `open` is refused by its field.
+
+`guest/exec.pl` runs each command, in both.
+Windows ends a program with no word to it, so what is inside notices that its stream is gone and ends the command itself.
+A command has a session of its own inside, since WSL ends the rest of a session with its first process.
+The lease of an environment starts when it is ready, and one that nobody finished getting ready ends by itself.
+
+A program on Windows cannot run the driver's shell script, and ending a Node program leaves what it started.
+So the exec face of these two is also called (`ExecFace`): it names the one program to start, `wsl.exe` or `ssh.exe`, and whose failure its end was.
 
 ## In the app
 
@@ -89,14 +94,14 @@ is a working copy,
 the default,
 a local container on Docker,
 Podman or Apple `container`,
-or a Linux or macOS virtual machine on Tart.
-What follows calls each of them a container, and says where a virtual machine differs.
+or on a Windows PC a Linux of WSL's or Hyper-V's.
 A repository's `.infinitary/settings.json` never sets it, and one that names it is refused (`docs/project-files.md`).
 A task settles its own in the write that begins its start (`TaskStarts.claimForDispatch`),
 and `runsInOf` in `src/core/tasks/taskRunsIn.ts` is the one reader,
 so a later change of the setting moves no started task.
-Each app that is not installed, not running or not for the project's chosen computer is marked in the list.
-The window asks `inf:computers:container-apps`, the home answers for itself or asks that computer (`containerAppsOf`), and Automatic or a computer that cannot say marks nothing.
+Each one not installed, not running or not allowed to the person's account on the project's chosen computer is marked in the list.
+The window asks `inf:computers:runtimes`, the home answers for itself or asks that computer (`src/core/placed/containerApps.ts`), and Automatic or a computer that cannot say marks nothing.
+WSL and Hyper-V are listed only where the home knows the two names and a Windows PC could run the project.
 A mark refuses nothing: each start reads the app again.
 The start of a quit ends a container app's program that is still answering, and what it started, and no question starts after it (`stopContainerAsks`).
 On Linux, Podman tests its store in the person's home as it answers and,
@@ -131,6 +136,7 @@ The files are the computer's own, in folders the container shares, unless the ta
   The relay needs `perl` or BusyBox's `nc` in the image; an image with neither is refused by name.
 - **The browser** of the task reads loopback as the container's: a page started inside opens, and one on the computer's own loopback does not.
 - **Antigravity** runs its commands itself, so such a project refuses its crewmates by name and routing leaves its models out.
+  A project in WSL or Hyper-V does the same with Claude, whose own file tools read and write the computer's files.
 
 ### What it is made from
 
@@ -192,8 +198,8 @@ and the container never writes to the project.
 A task's working copy is in one of the standard's two places.
 `shared` is the one above: the clone's folder appears inside, and it is what a task gets wherever its driver can share a folder.
 `inside` shares no folder at all, for an environment that is not on this computer's disk.
-`TaskEnvironments` takes it where the driver cannot share, which is every virtual machine.
-The stand-in `INFINITARY_WORKSPACE_INSIDE=1` of a development build puts a container's task there too.
+`TaskEnvironments` takes it where the driver cannot share, which is WSL and Hyper-V.
+The stand-in `INFINITARY_WORKSPACE_INSIDE=1` of a development build puts a task there on the other runtimes too.
 
 A session on Claude or Pi works in either place; Antigravity runs on the computer alone.
 A task that was inside and opens again where its driver shares a folder has its work brought out first.
@@ -232,6 +238,22 @@ What does not come back with the work:
 
 A conversation stays on the computer, so nothing of the app's speaks through the journal yet: the standard's kit and its bounded check do.
 
+### Paths on a Windows PC
+
+A folder of Windows has no such path in Linux, so WSL and Hyper-V share none and `shared` is refused by the field's name, `workspace.mode`.
+The copy inside is at the path Git Bash gives the same folder: `C:\Users\me\x` is `/c/Users/me/x`.
+So a crewmate reads one form whether its commands run in Git Bash or inside, and is told so (`FILES_INSIDE` in `crewCommandTool.ts`).
+
+`insidePaths.ts` is the one place that turns one form into the other, for the file tools, the files that cross and the words of the app's commands.
+It finds a task's folders in a text, in any form Windows writes them, and leaves every other path as its writer meant it.
+Linux allows names that Windows refuses, such as `10:30.png` or `nul`.
+Such a file crosses under the name WSL and Cygwin give it on a Windows drive, with each refused letter 0xF000 higher, and goes back as it was.
+
+- Of two names that differ only in their letters' case, Windows keeps one file, so only the first crosses.
+- Git on Windows checks out no such name, so work that holds one stays in the task's Linux as any file git cannot bring does, and its close says so.
+- The file that stands in for `bash` runs in Git Bash.
+  The command and its folder reach the program it starts as variables, since a command line of Windows has marks and a length limit of its own.
+
 ### Where it ends
 
 A container is not a promise of safety from hostile code.
@@ -250,10 +272,10 @@ and `sweep` destroys what a closed task left once it answers.
 The owner in each container's labels is a hash of the profile's folder, so two profiles on one computer never touch each other's.
 
 A computer whose runtime is missing or stopped refuses the start in words that say what to do, before anything is made.
+For WSL and Hyper-V those words hold the exact PowerShell command, since installing either, and joining the Hyper-V Administrators, each need an administrator.
+Only the person runs it: the first mate declares it as a step for their terminal (`docs/required-actions.md`, "A step that runs in your terminal"), and no crewmate raises that prompt.
 Automatic asks each computer for the runtime as a required program (`runtimeTool`), and an older Infinitary answers that it has none.
-A Windows computer has no container, since its folders have no such path inside.
-Only a Mac with Apple silicon has a virtual machine.
-A computer whose Infinitary does not list the `tart-guests` change is not sent a task for one (`runsInChange`).
+Docker and Podman are refused on Windows, and WSL and Hyper-V everywhere else.
 A task that moves to another computer runs the stops registered inside, destroys its container and opens a new one there.
 When the home itself moves onto a computer that already ran its tasks,
 those tasks open new containers,
@@ -267,6 +289,8 @@ A command the app starts for a task, such as a page's saved start, fails while t
 ## The kit on every change
 
 `worker-environments.yml` runs the kit on Docker and Podman for each change to the standard, the host, a driver or the app's use of them (`docs/testing/own-files-checks.md`).
+It runs it on WSL and Hyper-V too, on GitHub's hosted Windows Server, whose Hyper-V gets a switch of its own first.
+Beside them `src/core/environments/windowsLinux.integration.test.ts` takes a task through each by the app's own code, from its opening to its close.
 GitHub's Macs cannot start a virtual machine, so a change to the container driver or the kit also runs it on Apple `container`, on a Mac whose `container` service is running:
 
 ```sh
@@ -322,6 +346,12 @@ The rules that must hold in every order of events are bounded checks:
 and `src/core/environments/driverHost.bounded.test.ts` the real host over a careless driver.
 `tests/helpers/everyOrder.ts` lets one waiting step through at a time and tries every choice.
 The driver's checks let the actors run between choices only until their promise jobs are done (`settle: "microtasks"`), since the memory runtime answers through promises alone.
+
+Rules over values with no useful limit are property tests with a fixed seed:
+
+- an image's layers give the folder the specification describes (`windowsImage.bounded.test.ts`);
+- a command's words and variables arrive as they were given, through WSL, ssh, git and the file that stands in for `bash` (`launchWords.integration.test.ts`);
+- a path inside names one file on Windows and that file names it back, and a file tool reaches the file Linux would find by the words it was given (`src/core/environments/insidePaths.bounded.test.ts`).
 
 Two rules of the exec stream are bounded checks on real shells in the same folder:
 bytes written inside read back the same (`files.bounded.test.ts`),

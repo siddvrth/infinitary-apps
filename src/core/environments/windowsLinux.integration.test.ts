@@ -1,0 +1,221 @@
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { join, resolve } from "node:path";
+import { text } from "node:stream/consumers";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { CONTAINER_RUNTIMES, isWindowsRuntime } from "../../shared/runsIn";
+import { configureGitRoute, hostEnv } from "../hostEnv";
+import { containedFile } from "../pi/cardImages";
+import { insidePiTools } from "../pi/insideTools";
+import { windowsBash } from "../pi/windowsBash";
+import { git } from "../workspace/git";
+import { configureInsideCopies } from "../workspace/insideCopy";
+import { makeTaskClone, syncTaskClone } from "../workspace/taskClone";
+import { insidePath } from "./insidePaths";
+import { TaskEnvironments } from "./taskEnvironments";
+
+/**
+ * A task on a Windows PC whose commands run in a Linux, from open to close,
+ * with the real runtime, Git Bash and git. INF-18979's goal: "a project on a
+ * Windows PC can run a task in a Linux environment with the working copy
+ * inside", where "paths differ between Windows and Linux".
+ * `INFINITARY_WINDOWS_RUNTIME` names the runtime, on a computer that has it
+ * (docs/worker-environments.md, "The kit on every change"). A test run is closed
+ * to the network, so `WORKENV_DRIVER_STATE` names a driver's folder that already
+ * holds the images, and only a task's Linux reaches out.
+ */
+
+const RUNTIME = CONTAINER_RUNTIMES.filter(isWindowsRuntime).find(
+  (one) => one === process.env.INFINITARY_WINDOWS_RUNTIME,
+);
+const TASK = "t1";
+/** A real runtime unpacks the image on the first open (docs/test-cohorts.md). */
+const OPEN_MS = 8 * 60_000;
+vi.setConfig({ testTimeout: 60_000, hookTimeout: OPEN_MS });
+
+const neverFailed = (caught: unknown) => {
+  throw caught;
+};
+
+describe.skipIf(process.platform !== "win32" || !RUNTIME)("a task in a Windows PC's Linux", () => {
+  let root: string;
+  let repo: string;
+  let base: string;
+  let cwd: string;
+  let evidence: string;
+  let temp: string;
+  let here: TaskEnvironments;
+  let opened: Awaited<ReturnType<TaskEnvironments["open"]>>;
+  const logged: string[] = [];
+
+  /** As a crewmate's shell command starts on Windows: Git Bash runs the file that stands in for bash. */
+  async function run(command: string, folder = cwd): Promise<string> {
+    const child = spawn(windowsBash() as string, [opened.enter, "-c", `{ ${command}\n} 2>&1`], {
+      cwd: folder,
+      env: {
+        ...hostEnv(),
+        GIT_AUTHOR_NAME: 'Crew "one" $HOME',
+        GIT_AUTHOR_EMAIL: "crew@example.test",
+        GIT_COMMITTER_NAME: "Crew",
+        GIT_COMMITTER_EMAIL: "crew@example.test",
+      },
+      windowsHide: true,
+    });
+    const ended = new Promise((done) => child.once("close", done));
+    const [out, err] = await Promise.all([text(child.stdout), text(child.stderr)]);
+    expect(await ended, out + err).toBe(0);
+    return out;
+  }
+
+  beforeAll(async () => {
+    root = join(realpathSync.native(scratchDir("windows-linux-")), "It's a folder");
+    repo = join(root, "website");
+    mkdirSync(repo, { recursive: true });
+    await git(repo, ["init", "--quiet", "-b", "main"]);
+    writeFileSync(join(repo, "page.html"), "<p>Before</p>\n");
+    writeFileSync(join(repo, ".gitignore"), "build/\n");
+    await git(repo, ["add", "-A"]);
+    const me = ["-c", "user.name=Crew", "-c", "user.email=crew@example.test"];
+    await git(repo, [...me, "commit", "--quiet", "-m", "base"]);
+    await git(repo, ["branch", "inf/task"]);
+    base = await git(repo, ["rev-parse", "main"]);
+    const folder = join(root, "tasks", TASK);
+    cwd = join(folder, "copy");
+    mkdirSync(folder, { recursive: true });
+    await makeTaskClone({ cwd, repoDir: repo, branch: "inf/task", taskId: TASK });
+    evidence = join(folder, "evidence");
+    temp = join(folder, "temp");
+    for (const one of [evidence, temp]) mkdirSync(one);
+
+    writeFileSync(join(root, "key"), "the-tasks-key\n");
+    const server = createServer();
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const { port } = server.address() as { port: number };
+    await new Promise((done) => server.close(done));
+    configureGitRoute({
+      endpoint: `http://127.0.0.1:${port}`,
+      helper: "/unused",
+      hosts: () => ["github.com"],
+      resetHosts: () => ["github.com"],
+      taskKey: () => join(root, "key"),
+      fetchKey: () => join(root, "key"),
+      operationKey: () => ({ file: "", done: () => {} }),
+    });
+    here = new TaskEnvironments({
+      stateDir: process.env.WORKENV_DRIVER_STATE || join(root, "state"),
+      scriptsDir: resolve("worker-environments"),
+      owner: "this-app",
+      folderOf: (taskId) => join(root, "tasks", taskId),
+      runsInside: () => true,
+      log: (line) => logged.push(line),
+    });
+    configureInsideCopies((taskId) => here.copyInside(taskId));
+    opened = await here.open({
+      taskId: TASK,
+      runtime: RUNTIME as NonNullable<typeof RUNTIME>,
+      cwd,
+      folders: [evidence, temp],
+      lent: [temp],
+    });
+  }, OPEN_MS);
+
+  afterAll(async () => {
+    await here?.close(TASK).catch(() => {});
+    here?.dispose();
+    configureInsideCopies(undefined);
+    configureGitRoute(undefined);
+    if (logged.length) console.error(logged.join("\n"));
+  });
+
+  it("runs a command in Linux, in the working copy, with its words as they were written", async () => {
+    expect(await run(`uname -s; pwd; printf '%s|' "a  b" 'C:\\x' /c/x "$GIT_AUTHOR_NAME"`)).toBe(
+      `Linux\n${insidePath(cwd)}\na  b|C:\\x|/c/x|Crew "one" $HOME|`,
+    );
+    // Git Bash itself cuts the words it is started with after some 8,000 characters.
+    const long = "x".repeat(7_500);
+    expect(await run(`printf %s '${long}' | wc -c`)).toMatch(/^\s*7500\s*$/);
+    expect(await run("pwd", join(cwd, ".git"))).toBe(`${insidePath(cwd)}/.git\n`);
+  });
+
+  it("reads and writes the files inside with a crewmate's file tools", async () => {
+    const inside = opened.inside as NonNullable<typeof opened.inside>;
+    const give = () => inside.files.give();
+    const tools = insidePiTools(cwd, { start: inside.start, give }, () => []);
+    const call = async (name: string, input: Record<string, unknown>) => {
+      const tool = tools.find((one) => one.name === name);
+      const answer = await tool?.execute("c1", input as never, undefined, undefined, {} as never);
+      return (answer?.content ?? []).map((part) => ("text" in part ? part.text : "")).join("\n");
+    };
+    await call("write", { path: "notes/10:30.md", content: "needle\n" });
+    await call("write", { path: join(cwd, "notes", "windows.md"), content: "needle two\n" });
+    await call("write", { path: `${insidePath(cwd)}/notes/linux.md`, content: "none\n" });
+    expect(await call("write", { path: "/home/crew.md", content: "mine\n" })).toContain(
+      "to /home/crew.md",
+    );
+    expect(await run("cat /home/crew.md")).toBe("mine\n");
+    await expect(call("read", { path: "/home/none.md" })).rejects.toThrow("/home/none.md");
+    expect(await run("ls notes; cat 'notes/10:30.md'")).toBe(
+      "10:30.md\nlinux.md\nwindows.md\nneedle\n",
+    );
+    expect(existsSync(join(cwd, "notes"))).toBe(false);
+    expect(await call("read", { path: "notes/10:30.md" })).toContain("needle");
+    const found = await call("grep", { pattern: "needle" });
+    expect(found).toContain("notes/10:30.md:1: needle");
+    expect(found).toContain("notes/windows.md:1: needle two");
+    expect((await call("ls", { path: "notes" })).split("\n").sort()).toEqual([
+      ...["10:30.md", "linux.md", "windows.md"],
+    ]);
+    await run("rm -r notes");
+  });
+
+  it("gives an app command the files it names in either form, and gives back what it writes", async () => {
+    const card = `${insidePath(temp)}/card.html`;
+    const picture = `${insidePath(cwd)}/build/page.png`;
+    await run(
+      `mkdir build; printf png >build/page.png; printf shot >"${insidePath(evidence)}/10:30.png"; printf '<img src="%s">\\n' "${picture}" >"${card}"`,
+    );
+    const { files } = opened.inside as NonNullable<typeof opened.inside>;
+    const read = await files.around(
+      JSON.stringify({ command: `infinitary-card-axi emit --body-file "${card}"` }),
+      async () => {
+        writeFileSync(join(temp, "log.txt"), "a log");
+        return [join(temp, "card.html"), join(cwd, "build", "page.png")].map((path) =>
+          readFileSync(path, "utf8"),
+        );
+      },
+      () => `Saved to ${join(temp, "log.txt")}.`,
+      neverFailed,
+    );
+    expect(read).toEqual([`<img src="${picture}">\n`, "png"]);
+    // Windows allows no colon in a name, and shows its own letter for one.
+    expect(readFileSync(join(evidence, "10\uf03a30.png"), "utf8")).toBe("shot");
+    // A card's body names its picture as the crewmate's shell does.
+    const shown = `${insidePath(evidence)}/10:30.png`;
+    const file = await containedFile(shown, { worktree: cwd, evidence }, "Card picture refused");
+    expect(readFileSync(file, "utf8")).toBe("shot");
+    expect(await run(`cat "${insidePath(temp)}/log.txt"`)).toBe("a log");
+  });
+
+  it("brings the work home as a commit on the task's base, and leaves nothing after its close", async () => {
+    await run(
+      "echo '<p>After</p>' >page.html; git commit -qam inside; echo note >note.txt; printf '#!/bin/sh\\n' >run; chmod +x run; git add run; git commit -qm run",
+    );
+    expect(readFileSync(join(cwd, "page.html"), "utf8")).toContain("Before");
+    await syncTaskClone(cwd);
+    expect(await git(repo, ["log", "--format=%s", `${base}..inf/task`])).toBe("run\ninside");
+    expect(await git(repo, ["log", "-1", "--format=%an", "inf/task"])).toBe('Crew "one" $HOME');
+    expect(await git(repo, ["show", "inf/task:page.html"])).toBe("<p>After</p>");
+    expect(await git(repo, ["ls-tree", "inf/task", "run"])).toMatch(/^100755 /);
+    expect(await git(cwd, ["status", "--porcelain"])).toBe("?? note.txt");
+
+    await run(`echo late >late.txt; echo proof >"${insidePath(evidence)}/proof.txt"`);
+    await here.close(TASK);
+    expect(readFileSync(join(evidence, "proof.txt"), "utf8")).toBe("proof\n");
+    // Git for Windows ends a text file's lines as the person set it to.
+    expect(readFileSync(join(cwd, "late.txt"), "utf8")).toMatch(/^late\r?\n$/);
+    expect(await here.sweep(() => false)).toEqual([]);
+    expect(await here.copyInside(TASK)).toBeUndefined();
+  });
+});

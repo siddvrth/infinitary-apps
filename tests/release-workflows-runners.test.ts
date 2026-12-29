@@ -687,6 +687,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // They start containers, for the same reason.
     "worker-environments.yml:kit",
     "worker-environments.yml:journey",
+    // WSL and nested virtualization, which the project's own Windows machines have neither of.
+    "worker-environments.yml:windows",
     "ios-release.yml:resolve",
     // The Apple readiness job must not bring its credentials onto the fleet.
     "ios-release.yml:preflight",

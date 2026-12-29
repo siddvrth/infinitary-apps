@@ -3,10 +3,14 @@ import { join } from "node:path";
 import type { ContainerRuntime, RuntimeFact } from "@shared/runsIn";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { NEEDS_ACCESS } from "../../../worker-environments/drivers/windows/hyperv.ts";
+import { EnvironmentError } from "../../../worker-environments/lib/protocol.ts";
 import { refuseUncontained, runtimeFact } from "./runtimeFacts";
 
 // INF-18976's goal: every computer reports "its runtimes as typed facts", a missing runtime
 // "refuses the start, says what passes", and Antigravity's crewmates are refused "by name".
+// INF-18979's goal: WSL and Hyper-V are for "a project on a Windows PC", and Hyper-V "needs
+// membership of Hyper-V Administrators, which only the person can give".
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -44,18 +48,22 @@ describe("what a container runtime says of itself", () => {
     expect(asked).not.toHaveBeenCalled();
   });
 
-  // INF-18978's goal: "a Linux or macOS guest on a Mac with Apple silicon".
-  it("holds a virtual machine only on a Mac with Apple silicon that has Tart", async () => {
-    const tart = installed("tart");
-    const answers = async () => ({});
-    const on = (system: NodeJS.Platform, processor: string, path = tart) => {
-      vi.spyOn(process, "platform", "get").mockReturnValue(system);
-      return runtimeFact("tart-macos", answers, path, processor).then(({ state }) => state);
+  it("is of its own system alone, and a Windows one says what the person has yet to do", async () => {
+    const fails = (failure: { field?: string; retry: boolean }) => async () => {
+      throw new EnvironmentError({ kind: "provider", message: "no", ...failure });
     };
-    expect(await on("darwin", "arm64")).toBe("ready");
-    expect(await on("darwin", "arm64", installed())).toBe("missing");
-    expect(await on("darwin", "x64")).toBe("unsupported");
-    expect(await on("linux", "arm64")).toBe("unsupported");
+    const on = async (
+      platform: NodeJS.Platform,
+      runtime: ContainerRuntime,
+      ask: () => Promise<unknown> = async () => ({}),
+    ) => (await runtimeFact(runtime, ask, installed(), platform)).state;
+    expect(await on("darwin", "wsl")).toBe("unsupported");
+    expect(await on("win32", "docker")).toBe("unsupported");
+    expect(await on("win32", "wsl")).toBe("ready");
+    expect(await on("win32", "wsl", fails({ retry: false }))).toBe("missing");
+    expect(await on("win32", "wsl", fails({ retry: true }))).toBe("stopped");
+    const refused = fails({ field: NEEDS_ACCESS, retry: false });
+    expect(await on("win32", "hyperv", refused)).toBe("needs-access");
   });
 });
 
@@ -77,6 +85,15 @@ describe("a start whose commands run in a container", () => {
         state === "unsupported" ? /Windows/ : /Docker/,
       );
     expect(await refusal("docker", "google-antigravity", facts("ready"))).toMatch(/Antigravity/);
+    // Claude's own file tools read the computer, which shares no file with a Linux on Windows.
+    expect(await refusal("wsl", "anthropic-claude", facts("ready"))).toMatch(/Claude.*WSL/);
+    expect(await refusal("hyperv", "anthropic-claude", undefined)).toMatch(/Claude.*Hyper-V/);
+    expect(await refusal("wsl", "openai-codex", facts("ready"))).toBeUndefined();
+    // Each names the command that lets it start.
+    expect(await refusal("wsl", "openai-codex", facts("missing"))).toMatch(/wsl --install/);
+    expect(await refusal("hyperv", "openai-codex", facts("missing"))).toMatch(/Microsoft-Hyper-V/);
+    expect(await refusal("hyperv", "openai-codex", facts("needs-access"))).toMatch(/S-1-5-32-578/);
+    expect(await refusal("wsl", "openai-codex", facts("unsupported"))).toMatch(/Windows/);
     // Another computer answers for its own runtime, but the provider is known here.
     expect(await refusal("docker", "google-antigravity", undefined)).toMatch(/Antigravity/);
     expect(await refusal("docker", "openai-codex", undefined)).toBeUndefined();

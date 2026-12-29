@@ -8,8 +8,9 @@ import { markedComputer, RunsInControl } from "./RunsIn";
 /**
  * Runs in marks each container app not installed or not running on the
  * project's chosen computer, and none for Automatic or a computer out of
- * reach (the captain's answer to INF-19653's review question, INF-18976).
- * INF-18978's goal gives Linux and macOS guests only "on a Mac with Apple silicon".
+ * reach (the captain's answer to INF-19653's review question, INF-18976). WSL
+ * and Hyper-V are for "a project on a Windows PC" (INF-18979), so a computer
+ * that says it is none does not show them.
  */
 const project = (runsOn: string | null) =>
   ({ id: "r", name: "website", kind: "project", runsIn: null, runsOn }) as unknown as RepoView;
@@ -35,8 +36,8 @@ describe("Runs in's options", () => {
         { runtime: "docker", state: "stopped" },
         { runtime: "podman", state: "missing" },
         { runtime: "container", state: "ready" },
-        { runtime: "tart-linux", state: "ready" },
-        { runtime: "tart-macos", state: "unsupported" },
+        { runtime: "wsl", state: "unsupported" },
+        { runtime: "hyperv", state: "unsupported" },
       ]),
     ).toEqual([
       "Working copy",
@@ -48,14 +49,26 @@ describe("Runs in's options", () => {
     ]);
   });
 
+  it("offer WSL and Hyper-V on a Windows PC, and say which waits for the person's access", () => {
+    const shown = labels([
+      { runtime: "docker", state: "unsupported" },
+      { runtime: "podman", state: "unsupported" },
+      { runtime: "container", state: "unsupported" },
+      { runtime: "wsl", state: "ready" },
+      { runtime: "hyperv", state: "needs-access" },
+    ]);
+    expect(shown).toContain("WSL");
+    expect(shown).toContain("Hyper-V · needs your access");
+  });
+
   it("carry no mark while the computer has not said", () => {
     expect(labels(null)).toEqual([
       "Working copy",
       "Docker",
       "Podman",
       "Apple container",
-      "Tart (Linux)",
-      "Tart (macOS)",
+      "WSL",
+      "Hyper-V",
     ]);
   });
 });

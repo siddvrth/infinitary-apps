@@ -1,14 +1,21 @@
-import { arch } from "node:os";
-import { backendForProvider } from "@shared/providers";
+import { backendForProvider, providerEntersContainers } from "@shared/providers";
 import { servedProviderOf } from "@shared/quota";
-import { type ContainerRuntime, isGuest, RUNTIME_APPS, type RuntimeFact } from "@shared/runsIn";
+import {
+  type ContainerRuntime,
+  isWindowsRuntime,
+  RUNTIME_NAMES,
+  type RuntimeFact,
+  type WindowsRuntime,
+} from "@shared/runsIn";
 import type { Questions } from "../../../worker-environments/drivers/container/runtimes.ts";
+import { NEEDS_ACCESS } from "../../../worker-environments/drivers/windows/hyperv.ts";
+import { failureOf } from "../../../worker-environments/lib/protocol.ts";
 import { type SaidPart, saidPart } from "../../shared/i18n/said";
 import { SaidError } from "../../shared/i18n/saidError";
 import { hostEnv } from "../hostEnv";
 import { hostPlatform } from "../platform";
 import { onSearchPath } from "../userBin";
-import { PROGRAMS } from "./containerDriver";
+import { runtimeOf } from "./containerDriver";
 
 /** How long a runtime's own program may take to say how it is before it counts as not answering. */
 export const FACT_MS = 10_000;
@@ -22,14 +29,12 @@ export async function runtimeFact(
   runtime: ContainerRuntime,
   ask: () => Promise<unknown>,
   env: NodeJS.ProcessEnv = hostEnv(),
-  processor: string = arch(),
+  platform = hostPlatform(),
 ): Promise<RuntimeFact> {
-  const holds = isGuest(runtime)
-    ? hostPlatform() === "darwin" && processor === "arm64"
-    : hostPlatform() !== "win32";
-  if (!holds) return { runtime, state: "unsupported" };
-  if (!onSearchPath(PROGRAMS[runtime].command, env, hostPlatform()))
-    return { runtime, state: "missing" };
+  const windows = isWindowsRuntime(runtime);
+  if (windows !== (platform === "win32")) return { runtime, state: "unsupported" };
+  // Windows has a wsl.exe before WSL is installed, so there only the runtime's own answer says.
+  if (!windows && !onSearchPath(runtime, env, platform)) return { runtime, state: "missing" };
   let limit: NodeJS.Timeout | undefined;
   const late = new Promise<"stopped">((resolve) => {
     limit = setTimeout(() => resolve("stopped"), FACT_MS);
@@ -37,7 +42,7 @@ export async function runtimeFact(
   const state = await Promise.race([
     ask().then(
       () => "ready" as const,
-      () => "stopped" as const,
+      (error: unknown) => (windows ? unready(error) : ("stopped" as const)),
     ),
     late,
   ]);
@@ -52,11 +57,35 @@ export type RuntimeAsk = (runtime: ContainerRuntime) => Promise<RuntimeFact>;
 export const runtimeFactAmong =
   (questions: Questions): RuntimeAsk =>
   (runtime) =>
-    runtimeFact(runtime, () => PROGRAMS[runtime].runtime("", questions).host());
+    runtimeFact(runtime, async () => {
+      questions.refuseEnded();
+      return runtimeOf(runtime, questions).host();
+    });
+
+function unready(error: unknown): RuntimeFact["state"] {
+  const { field, retry } = failureOf(error);
+  if (field === NEEDS_ACCESS) return "needs-access";
+  return retry === false ? "missing" : "stopped";
+}
 
 /**
- * Refuses a task its runtime cannot hold, before anything of it is made: a
- * provider whose program cannot work there, or a runtime not ready here.
+ * What the person runs in PowerShell on their PC for a runtime that is not
+ * ready, each asking Windows for an administrator by itself. Windows names
+ * the Hyper-V Administrators in its own language, so the group goes by its id.
+ */
+// i18n-exempt: commands, the same in every language
+const SETS_UP: Readonly<Record<WindowsRuntime, string>> = {
+  wsl: "wsl --install --no-distribution; wsl --update",
+  hyperv:
+    // i18n-exempt: a command
+    "Start-Process powershell -Verb RunAs -ArgumentList '-Command Enable-WindowsOptionalFeature -Online -All -FeatureName Microsoft-Hyper-V'",
+};
+// i18n-exempt: a command
+const GIVES_ACCESS = `Start-Process powershell -Verb RunAs -ArgumentList "-Command Add-LocalGroupMember -SID S-1-5-32-578 -Member '$env:USERDOMAIN\\$env:USERNAME'"`;
+
+/**
+ * Refuses a task a container cannot hold, before anything of it is made: a
+ * provider whose program cannot work inside it, or a runtime not ready here.
  * Without `environments`, another computer answers for its own runtime.
  */
 export async function refuseUncontained(
@@ -64,8 +93,13 @@ export async function refuseUncontained(
   provider: string | undefined,
   environments: { fact: (runtime: ContainerRuntime) => Promise<RuntimeFact> } | undefined,
 ): Promise<void> {
-  const kept = provider && backendRefusal(runtime, backendForProvider(servedProviderOf(provider)));
-  if (kept) throw new SaidError(kept);
+  const served = provider && servedProviderOf(provider);
+  if (served && !providerEntersContainers(served, runtime))
+    throw new SaidError(
+      backendForProvider(served) === "claude"
+        ? saidPart("crewmateContainerNoClaude", { runtime: RUNTIME_NAMES[runtime] })
+        : saidPart("crewmateContainerNoAntigravity"),
+    );
   const refused = environments && runtimeRefusal(await environments.fact(runtime), null);
   if (refused) throw new SaidError(refused);
 }
@@ -96,19 +130,31 @@ export function runtimeRefusal(
   switch (state) {
     case "ready":
       return undefined;
-    case "missing":
+    case "missing": {
+      if (isWindowsRuntime(name)) {
+        const command = SETS_UP[name];
+        return there === null
+          ? saidPart("crewmateContainerSetUpHere", { runtime, command })
+          : saidPart("crewmateContainerSetUp", { computer, runtime, command });
+      }
       return there === null
         ? saidPart("crewmateContainerMissingHere", { runtime })
         : saidPart("crewmateContainerMissing", { computer, runtime });
+    }
+    case "needs-access":
+      return there === null
+        ? saidPart("crewmateContainerNeedsAccessHere", { runtime, command: GIVES_ACCESS })
+        : saidPart("crewmateContainerNeedsAccess", { computer, runtime, command: GIVES_ACCESS });
     case "stopped":
       return there === null
         ? saidPart("crewmateContainerStoppedHere", { runtime })
         : saidPart("crewmateContainerStopped", { computer, runtime });
     case "unsupported":
-      if (isGuest(name))
+      if (isWindowsRuntime(name)) {
         return there === null
-          ? saidPart("crewmateGuestUnsupportedHere")
-          : saidPart("crewmateGuestUnsupported", { computer });
+          ? saidPart("crewmateContainerOnlyWindowsHere", { runtime })
+          : saidPart("crewmateContainerOnlyWindows", { computer, runtime });
+      }
       return there === null
         ? saidPart("crewmateContainerWindowsHere")
         : saidPart("crewmateContainerWindows", { computer });

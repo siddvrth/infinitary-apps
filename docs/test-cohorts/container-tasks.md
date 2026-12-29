@@ -15,8 +15,14 @@ It drives the Secrets owners over the real task environments and a stand-in clou
 `tests/worker-environments/execNames.integration.test.ts` keeps the runner's 5 s.
 It starts the container driver's exec script over a stand-in runtime, about 15 short programs a case.
 
+`tests/worker-environments/launchWords.integration.test.ts` has a budget of 60 s.
+It gives 60 command lines to a real shell, 40 addresses to real git and 20 commands to the script that stands in for bash, about 160 short programs in all.
+
 `src/core/homeMove/joinedContainers.integration.test.ts` has a budget of 15 s.
 It lays out a work service's folder with real git and hands it over; its one case took 0.6 s on a Mac.
 
 `src/core/orchestrator/crewBrief.contained.integration.test.ts` keeps the default 5 s.
 It starts a task over a stand-in session and container, with real git for its project and its clone; its one case took 0.3 s on a Mac.
+
+`src/core/environments/windowsLinux.integration.test.ts` has a budget of 60 s a case and 8 minutes for its first opening.
+It skips everywhere but on a Windows computer that names its runtime in `INFINITARY_WINDOWS_RUNTIME`, where the opening unpacks the default image, which its workflow downloads beforehand since a test run is closed to the network, and each case starts commands through the real runtime and Git Bash.
