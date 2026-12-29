@@ -28,4 +28,6 @@ It lays out a work service's folder with real git and hands it over; its one cas
 It starts a task over a stand-in session and container, with real git for its project and its clone; its one case took 0.3 s on a Mac.
 
 `src/core/environments/windowsLinux.integration.test.ts` has a budget of 60 s a case and 8 minutes for its first opening.
-It skips everywhere but on a Windows computer that names its runtime in `INFINITARY_WINDOWS_RUNTIME`, where the opening unpacks the default image, which its workflow downloads beforehand since a test run is closed to the network, and each case starts commands through the real runtime and Git Bash.
+It skips everywhere but on a Windows computer that names its runtime in `INFINITARY_WINDOWS_RUNTIME`.
+There the opening unpacks the default image, which its workflow downloads beforehand since a test run is closed to the network.
+Each case starts commands through the real runtime and Git Bash.

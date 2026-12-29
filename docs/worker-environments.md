@@ -356,7 +356,8 @@ Rules over values with no useful limit are property tests with a fixed seed:
 
 - an image's layers give the folder the specification describes (`windowsImage.bounded.test.ts`);
 - a command's words and variables arrive as they were given, through WSL, ssh, git and the file that stands in for `bash` (`launchWords.integration.test.ts`);
-- a path inside names one file on Windows and that file names it back, and a file tool reaches the file Linux would find by the words it was given (`src/core/environments/insidePaths.bounded.test.ts`).
+- a path inside names one file on Windows and that file names it back,
+  and a file tool reaches the file Linux would find by the words it was given (`src/core/environments/insidePaths.bounded.test.ts`).
 
 Two rules of the exec stream are bounded checks on real shells in the same folder:
 bytes written inside read back the same (`files.bounded.test.ts`),

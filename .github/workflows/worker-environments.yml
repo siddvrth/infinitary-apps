@@ -256,6 +256,8 @@ jobs:
         run: node worker-environments/kit/run.ts --report "$env:RUNNER_TEMP/report.json" -- node "$pwd/worker-environments/drivers/windows/main.ts" --runtime $env:RUNTIME
         env:
           RUNTIME: ${{ matrix.runtime }}
+      - if: ${{ !cancelled() }}
+        uses: ./.github/actions/electron-download
       # No native part is built: the test reaches none.
       - if: ${{ !cancelled() }}
         name: Install what the task's test needs
