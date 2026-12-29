@@ -26,6 +26,7 @@ import { GithubGatewayService } from "../orchestrator/githubGateway";
 import { keepPictureFile } from "../pi/cardImages";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
+import { APP_GIT_IDENTITY } from "../workspace/git";
 import { RepoRegistry } from "../workspace/repoRegistry";
 import { type TaskShare, taskShare } from "./shareCommand";
 import { SharedCopies } from "./sharedCopies";
@@ -90,6 +91,11 @@ beforeEach(() => {
   workspace = join(root, "workspace");
   mkdirSync(workspace);
   execFileSync("git", ["init", "--quiet", "--initial-branch=main"], { cwd: workspace });
+  execFileSync(
+    "git",
+    [...APP_GIT_IDENTITY, "commit", "--quiet", "--allow-empty", "-m", "Set up the workspace"],
+    { cwd: workspace },
+  );
   const items = async () =>
     readdirSync(workspace)
       .filter((id) => id !== ".git")
@@ -385,6 +391,14 @@ describe("a new version of an item already shared", () => {
     await sharedOnce();
     expect((await copies.view(false)).items).toMatchObject([
       { ...OWN, stands: "shared", listing: "tokyo-clock", copy: { stands: "in-step" } },
+    ]);
+  });
+
+  it("still goes out from a workspace whose first commit could not happen", async () => {
+    execFileSync("git", ["update-ref", "-d", "HEAD"], { cwd: workspace });
+    await sharedOnce();
+    expect((await copies.view(false)).items).toMatchObject([
+      { ...OWN, stands: "shared", listing: "tokyo-clock", copy: { stands: "unread" } },
     ]);
   });
 

@@ -83,7 +83,9 @@ export async function ownNow(place: ItemPlace, scratchIndex: string): Promise<Co
   const { workspaceDir, path } = place;
   const tree = await workingTree(workspaceDir, path, scratchIndex);
   if (tree === null) return null;
-  const commit = await git(workspaceDir, ["rev-parse", "HEAD"]);
+  // A workspace whose first commit could not happen has no history to compare with.
+  const commit = await git(workspaceDir, ["rev-parse", "--verify", "HEAD"]).catch(() => null);
+  if (commit === null) return null;
   return { commit, tree, files: await filesOf(place, tree) };
 }
 
