@@ -37,7 +37,11 @@ my $intel = (POSIX::uname())[4] eq 'x86_64';
 my %call = $intel
   ? (setns => 308, setgroups => 116, prctl => 157)
   : (setns => 268, setgroups => 159, prctl => 167);
-use constant { PR_SET_PDEATHSIG => 1, CLONE_NEWUSER => 0x10000000, TERM => 15 };
+use constant { PR_SET_PDEATHSIG => 1, PR_SET_DUMPABLE => 4, CLONE_NEWUSER => 0x10000000, TERM => 15 };
+
+# Until the command itself runs, no program inside may look into this process or
+# take it over: having joined their users, it is still the outer root.
+syscall($call{prctl}, PR_SET_DUMPABLE, 0, 0, 0, 0) == 0 or POSIX::_exit(125);
 
 # Over ssh the connection's own process is the parent, and does not end what it
 # started when the connection does.
@@ -111,6 +115,8 @@ for my $space (@spaces) {
 my $child = fork() // POSIX::_exit(125);
 if (!$child) {
   close($alive);
+  # What become() reads can be a link of a program inside, which leads through this process's own handles.
+  closedir($run);
   # As this process ends, WSL ends the rest of its session, and with it what a command has just left running.
   POSIX::setsid();
   syswrite($joins, '0') or POSIX::_exit(125);

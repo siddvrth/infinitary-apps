@@ -196,6 +196,32 @@ describe.skipIf(process.platform !== "win32" || !RUNTIME)("a task in a Windows P
     expect(failure).toMatchObject({ kind: "provider", retry: true });
   });
 
+  // The release note's "its commands reach none of the PC's files": a command starts as the outer
+  // Linux's root, and a program inside can hold that moment open with the user list it reads.
+  it("keeps the process that starts a command from the programs inside", async () => {
+    const inside = (await here.insideOf(TASK)) as InsideTask;
+    // Opening the pipe to write waits for that process to read, which then waits for the words.
+    const looks = `mv /etc/passwd /etc/passwd.kept && mkfifo /etc/passwd && echo ready
+exec 3>/etc/passwd
+seen=none
+for one in /proc/[0-9]*; do
+  tr '\\0' '\\n' 2>/dev/null <"$one/cmdline" | grep -qx '.*/exec[.]pl' || continue
+  if ls "$one/fd/" >/dev/null 2>&1; then seen=open; else seen=shut; fi
+done
+mv -f /etc/passwd.kept /etc/passwd
+cat /etc/passwd >&3
+echo "$seen"`;
+    const program = await inside.exec(["/bin/sh", "-c", looks]);
+    program.child.stdin?.end();
+    const said = text(program.child.stdout as Readable);
+    await new Promise((ready) => program.child.stdout?.once("data", ready));
+    const started = await inside.exec(["true"]);
+    started.child.stdin?.end();
+    expect(await started.ended).toEqual({ code: 0, signal: null });
+    await program.ended;
+    expect(await said).toBe("ready\nshut\n");
+  });
+
   it("has the network its project allows, with an address and a way out", async () => {
     const routes = (await run("cat /proc/net/route")).split("\n").map((row) => row.split("\t"));
     expect(routes.filter(([, to, gateway]) => to === "00000000" && gateway !== to)).toHaveLength(1);
