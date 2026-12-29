@@ -24,6 +24,8 @@ export type Event = {
   /** `answered` is written by a test, when a destroy has told its caller it is done. */
   did: "create" | "start" | "pause" | "resume" | "remove" | "run" | "answered";
   handle: string;
+  /** What a run's script was given. */
+  args?: readonly string[];
 };
 
 export const HOST: RuntimeHost = {
@@ -127,7 +129,7 @@ export class MemoryComputer {
         const [, back = ""] = args;
         const mount = one.mounts.find(({ path }) => dirname(back) === path);
         if (mount) writeFileSync(join(mount.source, basename(back)), "");
-        saw("run", handle);
+        this.events.push({ by, did: "run", handle, args });
         return { code: 0, stdout: "", stderr: "" };
       },
       remove: async (handle) => {
