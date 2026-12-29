@@ -151,6 +151,17 @@ export class TaskDeliveryStore {
     return rows.map((row) => row.task_id);
   }
 
+  /** The tasks that ever kept a share for the captain's click (docs/listing-share.md). */
+  shareAskTaskIds(): string[] {
+    if (!this.exists()) return [];
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT task_id FROM task_permissions WHERE instr(write_asks_json, '"share":') > 0`,
+    ).all() as { task_id: string }[];
+    return rows.map((row) => row.task_id);
+  }
+
   untoldPressTaskIds(): string[] {
     if (!this.exists()) return [];
     const rows = prepared(

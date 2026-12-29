@@ -1256,6 +1256,8 @@ export class AxiChannel {
             license: words(input.license),
             ...(typeof input.repository === "string" ? { repository: input.repository } : {}),
             meantPublic,
+            ...(typeof input.item === "string" ? { item: input.item } : {}),
+            ...(input.sharesKept === true ? { sharesKept: true } : {}),
           });
         case "share.withdraw":
           return await share.withdraw({ id: words(input.id) });

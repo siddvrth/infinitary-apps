@@ -292,8 +292,8 @@ export type CoreServices = {
   startShare: (
     item: import("@shared/listingShare").ShareRequest,
   ) => Promise<import("@shared/listingShare").ShareStart>;
-  /** The captain's own panels and runbooks with how each stands in the public list (`inf:settings:listings:mine`). */
-  madeItems: () => Promise<import("@shared/listingShare").MineItem[]>;
+  /** The captain's own panels and runbooks, each linked to its shared copy (`inf:settings:listings:mine`, `:copies`, `:link`). */
+  sharedCopies: Pick<import("./listings/sharedCopies").SharedCopies, "made" | "view" | "change">;
   /** What the window did with each panel, as it last said (`inf:plugins:personal:mounts`). */
   panelMounts: PanelMountsHolder;
   /**

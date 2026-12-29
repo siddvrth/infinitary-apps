@@ -161182,6 +161182,9 @@
                 "month"
               ]
             },
+            "listing": {
+              "type": "string"
+            },
             "open": {
               "type": "string",
               "enum": [
@@ -161197,6 +161200,426 @@
             "stands"
           ]
         }
+      }
+    },
+    "inf:settings:listings:copies": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "boolean"
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "panel",
+                    "runbook"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "name": {
+                  "type": "string"
+                },
+                "stands": {
+                  "type": "string",
+                  "enum": [
+                    "unshared",
+                    "shared",
+                    "taken-back",
+                    "harmful",
+                    "gone",
+                    "signed-out",
+                    "unread"
+                  ]
+                },
+                "version": {
+                  "type": "string"
+                },
+                "listing": {
+                  "type": "string"
+                },
+                "open": {
+                  "type": "string",
+                  "enum": [
+                    "share",
+                    "take-back"
+                  ]
+                },
+                "copy": {
+                  "type": "object",
+                  "properties": {
+                    "stands": {
+                      "type": "string",
+                      "enum": [
+                        "in-step",
+                        "yours",
+                        "theirs",
+                        "both",
+                        "unread"
+                      ]
+                    },
+                    "yours": {
+                      "type": "object",
+                      "properties": {
+                        "files": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "moreFiles": {
+                          "type": "number"
+                        },
+                        "changes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "words": {
+                                "type": "string"
+                              },
+                              "at": {
+                                "type": "number"
+                              },
+                              "by": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "task": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "key",
+                                  "title"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "words",
+                              "at"
+                            ]
+                          }
+                        },
+                        "moreChanges": {
+                          "type": "number"
+                        },
+                        "seen": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "files",
+                        "moreFiles",
+                        "changes",
+                        "moreChanges",
+                        "seen"
+                      ]
+                    },
+                    "theirs": {
+                      "type": "object",
+                      "properties": {
+                        "files": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "moreFiles": {
+                          "type": "number"
+                        },
+                        "changes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "words": {
+                                "type": "string"
+                              },
+                              "at": {
+                                "type": "number"
+                              },
+                              "by": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "task": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "key",
+                                  "title"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "words",
+                              "at"
+                            ]
+                          }
+                        },
+                        "moreChanges": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "files",
+                        "moreFiles",
+                        "changes",
+                        "moreChanges"
+                      ]
+                    },
+                    "readAt": {
+                      "type": "number"
+                    },
+                    "failed": {
+                      "type": "string",
+                      "enum": [
+                        "signed-out",
+                        "gone",
+                        "unreachable"
+                      ]
+                    },
+                    "proposed": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "url"
+                      ]
+                    },
+                    "chosen": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "stands"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "name",
+                "stands"
+              ]
+            }
+          },
+          "unmatched": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "listing": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "panel",
+                    "runbook"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "none": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "required": [
+                "listing",
+                "kind",
+                "name",
+                "version"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items",
+          "unmatched"
+        ]
+      }
+    },
+    "inf:settings:listings:link": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "act": {
+                    "type": "string",
+                    "const": "keep"
+                  },
+                  "item": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "panel",
+                          "runbook"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "seen": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "act",
+                  "item",
+                  "seen"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "act": {
+                    "type": "string",
+                    "const": "match"
+                  },
+                  "listing": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "item": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "act",
+                  "listing",
+                  "item"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "done": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": [
+              "done"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "done": {
+                "type": "boolean",
+                "const": false
+              },
+              "why": {
+                "type": "string",
+                "enum": [
+                  "changed",
+                  "unavailable"
+                ]
+              }
+            },
+            "required": [
+              "done",
+              "why"
+            ]
+          }
+        ]
       }
     },
     "inf:settings:listings:look": {
