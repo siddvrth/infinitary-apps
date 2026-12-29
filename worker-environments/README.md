@@ -400,7 +400,7 @@ A path of Windows is not a path of Linux, so the two that run there share no fol
 
 An environment that names no size gets 2 processors and 4096 MiB, or all the runtime has when that is less.
 A runtime that cannot limit processors or memory, such as a rootless Podman without those controllers, is refused.
-Setup commands run as root inside.
+Setup commands run as the image's own user, which is root in most images.
 Other commands do too, unless the runtime gives root's files in a shared folder to the host's root, as Docker does on Linux.
 They then run as the person's own user and group.
 The driver never starts, stops or configures the runtime, and removes no image, network or volume it did not make.

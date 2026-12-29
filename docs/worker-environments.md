@@ -78,15 +78,16 @@ it downloads the image from its registry (`registry.ts`), checks each part by it
   A list that failed is asked again, and whether an environment is still there is told by its own disk file.
 - **Hyper-V** gives each a virtual machine of its own (`hyperv.ts`), with Debian's cloud image as its system, pinned by its digest, and the same `start.pl` inside it.
   The driver reaches a machine over the socket Hyper-V has between Windows and each machine, so one with no network has a way in and no other computer has.
-  A machine that never got through its first start holds no work, and its files may be half written, so its next start gives it a new system disk.
   It does so with the `ssh.exe` of Git for Windows, never Windows' own:
   that one (9.5) can wait for good after a command's end, when input for the command arrives at that moment.
   Git's ssh hangs up its way there as it ends, which on Windows can end programs that have nothing to do with it, so a shell that ignores the hangup stands between.
+  A machine that never got through its first start holds no work, and its files may be half written, so its next start gives it a new system disk.
   Its key is made for that machine alone and goes with it.
   Its network is Hyper-V's Default Switch, which a Windows Server does not have; there `WORKENV_HYPERV_SWITCH` names one, or `open` is refused by its field.
   A network that hands out no address holds a start up for 30 seconds, and the environment then starts without one.
 
 `guest/exec.pl` runs each command, in both.
+It joins the environment as the outer Linux's root, so no program inside can look into it or take it over before the command itself runs.
 Windows ends a program with no word to it, so what is inside notices that its stream is gone and ends the command itself.
 A command has a session of its own inside, since WSL ends the rest of a session with its first process.
 The lease of an environment starts when it is ready, and one that nobody finished getting ready ends by itself.
@@ -281,7 +282,7 @@ and `sweep` destroys what a closed task left once it answers.
 The owner in each container's labels is a hash of the profile's folder, so two profiles on one computer never touch each other's.
 
 A computer whose runtime is missing or stopped refuses the start in words that say what to do, before anything is made.
-For WSL and Hyper-V those words hold the exact PowerShell command, since installing either, and joining the Hyper-V Administrators, each need an administrator.
+Where WSL or Hyper-V is not installed, or the account is not one of the Hyper-V Administrators, those words hold the exact PowerShell command, since each needs an administrator.
 Only the person runs it: the first mate declares it as a step for their terminal (`docs/required-actions.md`, "A step that runs in your terminal"), and no crewmate raises that prompt.
 Automatic asks each computer for the runtime as a required program (`runtimeTool`), and an older Infinitary answers that it has none.
 Docker and Podman are refused on Windows, and WSL and Hyper-V everywhere else.
