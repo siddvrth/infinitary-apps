@@ -67,6 +67,8 @@ export function CopyStory({
   const [error, setError] = useState<string | null>(null);
   const told = useId();
   const { yours, theirs, proposed } = copy;
+  // A change that comes after this one was settled starts closed: its line was never opened.
+  if (open && !yours && !theirs) setOpen(false);
   const stale = readWords(copy);
   const keep = async () => {
     if (!yours) return;
