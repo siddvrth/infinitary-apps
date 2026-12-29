@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "linked-shared-copies",
+      "kind": "feature",
+      "area": "settings",
+      "title": "See when your panel and the copy you shared drift apart",
+      "body": "A panel or runbook you shared now stays linked to its copy on GitHub. Community's Mine tab says which one has changed since you last shared it, and What changed tells you in plain words what each change did. Keep to myself leaves a change of yours out of later versions, and a change someone proposed on GitHub shows there too.",
+      "noPicture": "Its pictures are taken from the built app in a later commit of this change.",
+      "docsSite": [
+        "settings"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}
