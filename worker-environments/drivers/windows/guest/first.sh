@@ -63,6 +63,10 @@ ExecStopPost=/bin/sh -c 'test "\$\$SERVICE_RESULT" != success || systemctl power
 [Install]
 WantedBy=multi-user.target
 END
+# An allowed network that hands out no address must not hold up the work: systemd's own wait is two minutes.
+wait=/etc/systemd/system/systemd-networkd-wait-online.service.d
+mkdir -p "$wait"
+printf '[Service]\nTimeoutStartSec=30\n' >"$wait/workenv.conf"
 touch /etc/cloud/cloud-init.disabled
 systemctl daemon-reload
 systemctl mask --now --no-block ssh.service ssh.socket apt-daily.timer apt-daily-upgrade.timer

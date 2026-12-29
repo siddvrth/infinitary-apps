@@ -80,6 +80,7 @@ it downloads the image from its registry (`registry.ts`), checks each part by it
   The driver reaches a machine with Windows' own `ssh.exe` over the socket Hyper-V has between Windows and each machine, so one with no network has a way in and no other computer has.
   Its key is made for that machine alone and goes with it.
   Its network is Hyper-V's Default Switch, which a Windows Server does not have; there `WORKENV_HYPERV_SWITCH` names one, or `open` is refused by its field.
+  A network that hands out no address holds a start up for 30 seconds, and the environment then starts without one.
 
 `guest/exec.pl` runs each command, in both.
 Windows ends a program with no word to it, so what is inside notices that its stream is gone and ends the command itself.

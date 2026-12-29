@@ -234,19 +234,22 @@ jobs:
           wsl --version
       # Windows Server has no Default Switch, which gives a Windows 11 PC's
       # machines an address and a way out, so this makes the same.
+      # Docker's network service adds an address and a NAT of its own to such
+      # switches as it likes, and either can break these, so both stop first.
       - if: ${{ matrix.runtime == 'hyperv' }}
         name: Make a switch with addresses and a way out
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          New-VMSwitch -Name nat -SwitchType Internal | Out-Null
-          New-NetIPAddress -IPAddress 192.168.77.1 -PrefixLength 24 -InterfaceAlias "vEthernet (nat)" | Out-Null
-          New-NetNat -Name nat -InternalIPInterfaceAddressPrefix 192.168.77.0/24 | Out-Null
+          Stop-Service docker, hns -Force
+          New-VMSwitch -Name workenv -SwitchType Internal | Out-Null
+          New-NetIPAddress -IPAddress 192.168.77.1 -PrefixLength 24 -InterfaceAlias "vEthernet (workenv)" | Out-Null
+          New-NetNat -Name workenv -InternalIPInterfaceAddressPrefix 192.168.77.0/24 | Out-Null
           Install-WindowsFeature DHCP | Out-Null
-          Add-DhcpServerv4Scope -Name nat -StartRange 192.168.77.10 -EndRange 192.168.77.200 -SubnetMask 255.255.255.0
+          Add-DhcpServerv4Scope -Name workenv -StartRange 192.168.77.10 -EndRange 192.168.77.200 -SubnetMask 255.255.255.0
           Set-DhcpServerv4OptionValue -ScopeId 192.168.77.0 -Router 192.168.77.1 -DnsServer 1.1.1.1 -Force
-          Set-DhcpServerv4Binding -InterfaceAlias "vEthernet (nat)" -BindingState $true
-          "WORKENV_HYPERV_SWITCH=nat" >> $env:GITHUB_ENV
+          Set-DhcpServerv4Binding -InterfaceAlias "vEthernet (workenv)" -BindingState $true
+          "WORKENV_HYPERV_SWITCH=workenv" >> $env:GITHUB_ENV
       # The kit leaves there what every Linux starts from, which the task's test takes up.
       - run: '"WORKENV_DRIVER_STATE=$env:RUNNER_TEMP\state" >> $env:GITHUB_ENV'
       - name: Run the kit

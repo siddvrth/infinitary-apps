@@ -139,6 +139,11 @@ describe.skipIf(process.platform !== "win32" || !RUNTIME)("a task in a Windows P
     expect(await run("pwd", join(cwd, ".git"))).toBe(`${insidePath(cwd)}/.git\n`);
   });
 
+  it("has the network its project allows, with an address and a way out", async () => {
+    const routes = (await run("cat /proc/net/route")).split("\n").map((row) => row.split("\t"));
+    expect(routes.filter(([, to, gateway]) => to === "00000000" && gateway !== to)).toHaveLength(1);
+  });
+
   it("reads and writes the files inside with a crewmate's file tools", async () => {
     const inside = opened.inside as NonNullable<typeof opened.inside>;
     const give = () => inside.files.give();
