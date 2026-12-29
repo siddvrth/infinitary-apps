@@ -36,6 +36,8 @@ const HOME = `${AUTHOR.login}/tokyo-clock`;
 const REPOSITORY = 4242;
 const DAY = 24 * 60 * 60 * 1000;
 const REPORT = "The clock shows seconds. They follow the system clock.";
+/** A report's headline, which is all its line has room for. */
+const HEADLINE = "The clock shows seconds.";
 
 let root: string;
 let workspace: string;
@@ -173,7 +175,7 @@ describe("a panel shared under another name before links were kept", () => {
     expect(copy?.stands).toBe("yours");
     expect(copy?.yours).toMatchObject({
       files: ["panel.tsx"],
-      changes: [{ words: REPORT, task: { id: "seconds", title: "Show seconds" } }],
+      changes: [{ words: HEADLINE, task: { id: "seconds", title: "Show seconds" } }],
     });
 
     // The shared copy moves too: its commit's first line, its author and its page.
@@ -224,7 +226,7 @@ describe("what moves the link", () => {
     expect((await mine())?.copy?.stands).toBe("in-step");
     const link = store.get(LISTED);
     expect(link?.shared).toEqual(before);
-    expect(link?.kept).toMatchObject([{ files: ["panel.tsx"], changes: [{ words: REPORT }] }]);
+    expect(link?.kept).toMatchObject([{ files: ["panel.tsx"], changes: [{ words: HEADLINE }] }]);
 
     // A later draft that holds the kept lines is found out, and one without them passes.
     const drafted = async (text: string) => {
