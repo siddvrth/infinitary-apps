@@ -23,6 +23,7 @@ import type { TaskService } from "../tasks/taskService";
 import { changedFiles, copyStands, type SideChange, sideChange } from "./copyStands";
 import { type ItemLink, madeItems, ownListing } from "./madeItems";
 import {
+  CHANGE_WORDS_MAX,
   type ItemPlace,
   type OwnChange,
   ownAt,
