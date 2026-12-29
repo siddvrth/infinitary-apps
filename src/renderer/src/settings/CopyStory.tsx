@@ -27,6 +27,9 @@ export function copyLine({ version = "", copy }: LinkedItem): string {
       return m.communityCopyTheirs({ version });
     case "both":
       return m.communityCopyBoth({ version });
+    // Their own copy is read here, so its change is known however the shared one stands.
+    case "unread":
+      return copy.yours ? m.communityCopyYours({ version }) : m.communityMineShared({ version });
     default:
       return m.communityMineShared({ version });
   }

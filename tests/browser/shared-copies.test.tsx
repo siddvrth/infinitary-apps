@@ -1,0 +1,355 @@
+import type { ThisMac } from "@shared/devices";
+import * as m from "@shared/i18n/messages.generated";
+import type { Listing } from "@shared/listings";
+import type {
+  CopiesView,
+  CopyChangeRequest,
+  CopySide,
+  LinkedItem,
+  SharedCopy,
+} from "@shared/sharedCopies";
+import { expect, test } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { fakeBridge } from "./bridge";
+import { button, shown } from "./devicesTab";
+import { freshHome } from "./freshHome";
+import { aboutIn, foundIn, type SharedList } from "./sharedList";
+import { openSize, openWindow } from "./window";
+
+/**
+ * How the person's own item stands beside the copy they shared (its approved
+ * plan: "one saved link", four lines, "Keep to myself", "never guess when it
+ * cannot be read"; and the ask that what changed is told in the words of
+ * commits and tasks, never as a line-by-line comparison). What the home
+ * answers is given here; src/core/listings/sharedCopies.integration.test.ts
+ * owns how it knows.
+ */
+
+const HOUR = 3_600_000;
+const commit = (words: string) => ({
+  words,
+  at: Date.now() - HOUR,
+  by: "sam-r",
+  url: "https://github.com/ana-r/computers/commit/4be1c07",
+});
+const side = (change: Partial<CopySide>): CopySide => ({
+  files: ["panel.tsx"],
+  moreFiles: 0,
+  changes: [],
+  moreChanges: 0,
+  ...change,
+});
+const YOURS = {
+  ...side({
+    files: ["panel.tsx", "plugin.json"],
+    changes: [
+      {
+        words: "The computers panel shows battery level.",
+        at: Date.now() - HOUR,
+        task: { id: "t-battery", key: "PER-41", title: "Show battery level" },
+      },
+    ],
+  }),
+  seen: "state-1",
+};
+const THEIRS = side({ changes: [commit("Fix the disk bar on small windows")] });
+
+const shared = (
+  id: string,
+  copy: Partial<SharedCopy> & Pick<SharedCopy, "stands">,
+): LinkedItem => ({
+  kind: "panel",
+  id,
+  name: id,
+  stands: "shared",
+  version: "1.0.0",
+  listing: `infinitary-panel-${id}`,
+  copy: { readAt: Date.now() - HOUR, ...copy },
+});
+
+const LISTED: Listing = {
+  id: "infinitary-panel-computers",
+  kind: "panel",
+  name: "Computers",
+  description: "Your computers at a glance.",
+  author: "ana-r",
+  repository: "https://github.com/ana-r/computers",
+  repositoryId: 123_456_789,
+  folder: "computers",
+  license: "MIT",
+  versions: [{ version: "1.0.0", commit: "d".repeat(40), listedOn: "2026-12-27" }],
+};
+const LIST: SharedList = { state: "ready", readAt: Date.now(), listings: [LISTED] };
+
+const names = (root: Element) =>
+  [...root.querySelectorAll("button")].map(
+    (one) => one.getAttribute("aria-label") ?? one.textContent,
+  );
+const mineRow = (id: string) => shown(`[data-setting="community-mine-panel-${id}"]`);
+const line = (row: Element) => row.querySelector("[data-mine-stands]")?.textContent;
+
+async function openMine(view: () => CopiesView) {
+  const home = freshHome();
+  const bridge = fakeBridge(home);
+  const opened: string[] = [];
+  bridge.answer("inf:app:open-external", (url) => {
+    opened.push(url);
+    return { ok: true };
+  });
+  bridge.answer("inf:settings:listings:find", (ask) => foundIn(LIST, ask));
+  bridge.answer("inf:settings:listings:look", (id) => aboutIn(LIST, id));
+  bridge.answer("inf:settings:listings:copies", view);
+  await openSize();
+  await openWindow(bridge);
+  await userEvent.click(page.getByRole("button", { name: "Settings", exact: true }));
+  await userEvent.click(page.getByRole("tab", { name: "Community", exact: true }));
+  await userEvent.click(page.getByRole("tab", { name: "Mine", exact: true }));
+  return { bridge, opened };
+}
+
+test("each shared item says which copy is ahead, and tells what changed in words", async () => {
+  const items = [
+    shared("level", { stands: "in-step" }),
+    shared("computers", { stands: "yours", yours: YOURS }),
+    shared("clock", { stands: "theirs", theirs: THEIRS }),
+    shared("notes", { stands: "both", yours: YOURS, theirs: THEIRS }),
+    shared("silent", { stands: "yours", yours: { ...side({}), seen: "state-2" } }),
+  ];
+  const { bridge, opened } = await openMine(() => ({ items, unmatched: [] }));
+
+  for (const [id, words, buttons] of [
+    [
+      "level",
+      "Shared as version 1.0.0.",
+      ["level", "Share a new version of level", "Take level back"],
+    ],
+    [
+      "computers",
+      "Shared as version 1.0.0. Yours has changed since.",
+      [
+        "computers",
+        "Share a new version of computers",
+        "Take computers back",
+        "What changed in computers",
+        "Keep to myself: computers",
+      ],
+    ],
+    // A version made from the person's copy would undo what the shared one gained.
+    [
+      "clock",
+      "Shared as version 1.0.0. The shared copy has a change yours does not.",
+      ["clock", "Take clock back", "What changed in clock"],
+    ],
+    [
+      "notes",
+      "Shared as version 1.0.0. Both copies have changed since.",
+      ["notes", "Take notes back", "What changed in notes"],
+    ],
+  ] as const) {
+    const row = await mineRow(id);
+    expect(line(row), id).toBe(words);
+    expect([...names(row)].sort(), id).toEqual([...buttons].sort());
+  }
+
+  // Opening Mine asks the home to read GitHub, after drawing what it holds.
+  await expect.poll(() => bridge.requests("inf:settings:listings:copies")).toContainEqual([true]);
+
+  // What changed opens and closes by keys: the task's words, its key, then the files.
+  const computers = await mineRow("computers");
+  const what = button(computers, "What changed in computers");
+  what.focus();
+  await userEvent.keyboard("{Enter}");
+  const told = await shown('[data-setting="community-mine-panel-computers"] .fm-copy-told');
+  expect(told.textContent).toContain("The computers panel shows battery level.");
+  expect(told.querySelector("[data-copy-files]")?.textContent).toBe(
+    "Files: panel.tsx and plugin.json.",
+  );
+  button(told, "PER-41 Show battery level");
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(() => computers.querySelector(".fm-copy-told")).toBeNull();
+
+  // Both changed: each copy's own words under its own name; a commit names its author and opens on GitHub.
+  const notes = await mineRow("notes");
+  button(notes, "What changed in notes").click();
+  await expect
+    .poll(() =>
+      [...notes.querySelectorAll("[data-copy-side]")].map((one) => one.getAttribute("aria-label")),
+    )
+    .toEqual(["Your copy", "The shared copy"]);
+  const theirs = notes.querySelector('[data-copy-side="theirs"]') as HTMLElement;
+  expect(theirs.textContent).toContain("Fix the disk bar on small windows");
+  expect(theirs.textContent).toContain("By sam-r");
+  button(theirs, "On GitHub: Fix the disk bar on small windows").click();
+  await expect.poll(() => opened).toEqual(["https://github.com/ana-r/computers/commit/4be1c07"]);
+
+  // With nothing kept that describes it, the row says so and still names the file.
+  const silent = await mineRow("silent");
+  button(silent, "What changed in silent").click();
+  await expect
+    .poll(() => silent.querySelector("[data-copy-no-words]")?.textContent)
+    .toBe("Nothing describes this change.");
+  expect(silent.querySelector("[data-copy-files]")?.textContent).toBe("Files: panel.tsx.");
+});
+
+test("Keep to myself answers the state its line showed, and its place takes the focus", async () => {
+  let items = [shared("computers", { stands: "yours", yours: YOURS })];
+  const { bridge } = await openMine(() => ({ items, unmatched: [] }));
+  const asked: CopyChangeRequest[] = [];
+  bridge.answer("inf:settings:listings:link", (request) => {
+    asked.push(request);
+    return { done: false, why: "changed" };
+  });
+  const keep = async () => button(await mineRow("computers"), "Keep to myself: computers");
+  (await keep()).focus();
+  await userEvent.keyboard("{Enter}");
+  await expect
+    .poll(async () => (await mineRow("computers")).querySelector("[data-copy-error]")?.textContent)
+    .toBe(m.communityCopyKeepMoved());
+
+  bridge.answer("inf:settings:listings:link", (request) => {
+    asked.push(request);
+    items = [shared("computers", { stands: "in-step" })];
+    return { done: true };
+  });
+  (await keep()).focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(async () => line(await mineRow("computers"))).toBe("Shared as version 1.0.0.");
+  expect(asked).toEqual([
+    { act: "keep", item: { kind: "panel", id: "computers" }, seen: "state-1" },
+    { act: "keep", item: { kind: "panel", id: "computers" }, seen: "state-1" },
+  ]);
+  await expect
+    .poll(() => (document.activeElement as HTMLElement).dataset.mineStands)
+    .toBe("shared");
+});
+
+test("a shared copy that could not be read says why, and a proposed change links to GitHub", async () => {
+  const items = [
+    shared("reading", { stands: "unread", readAt: undefined }),
+    shared("signed-out", { stands: "unread", failed: "signed-out", readAt: undefined }),
+    shared("gone", { stands: "unread", failed: "gone" }),
+    shared("offline", { stands: "yours", yours: YOURS, failed: "unreachable" }),
+    shared("asked", {
+      stands: "in-step",
+      proposed: { count: 1, url: "https://github.com/ana-r/computers/pull/7" },
+    }),
+  ];
+  const { opened } = await openMine(() => ({ items, unmatched: [] }));
+  for (const [id, stands, why] of [
+    ["reading", "Shared as version 1.0.0.", "Reading the shared copy…"],
+    ["signed-out", "Shared as version 1.0.0.", m.communityCopySignedOut()],
+    ["gone", "Shared as version 1.0.0.", m.communityCopyGone()],
+    ["offline", "Shared as version 1.0.0. Yours has changed since.", m.communityCopyUnreachable()],
+  ] as const) {
+    const row = await mineRow(id);
+    expect(line(row), id).toBe(stands);
+    expect(row.querySelector("[data-copy-read]")?.textContent, id).toContain(why);
+  }
+  // A read that worked before says how old it is.
+  expect((await mineRow("offline")).textContent).toContain("Last read: ");
+  expect((await mineRow("reading")).textContent).not.toContain("Last read: ");
+
+  const proposed = (await mineRow("asked")).querySelector<HTMLElement>(
+    "[data-copy-proposed] button",
+  );
+  proposed?.focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(() => opened).toEqual(["https://github.com/ana-r/computers/pull/7"]);
+});
+
+test("a listing no item matches asks which it is, and the choice can be taken back", async () => {
+  const plain: LinkedItem = {
+    kind: "panel",
+    id: "computers",
+    name: "Computers",
+    stands: "unshared",
+  };
+  const asking = {
+    listing: "infinitary-panel-computers",
+    kind: "panel" as const,
+    name: "Computers for Infinitary",
+    version: "1.0.0",
+  };
+  let view: CopiesView = { items: [plain], unmatched: [asking] };
+  const { bridge } = await openMine(() => view);
+  const asked: CopyChangeRequest[] = [];
+  bridge.answer("inf:settings:listings:link", (request) => {
+    asked.push(request);
+    view =
+      request.act === "match" && request.item !== null
+        ? { items: [shared("computers", { stands: "in-step", chosen: true })], unmatched: [] }
+        : { items: [plain], unmatched: [{ ...asking, none: true }] };
+    return { done: true };
+  });
+  const id = "community-unmatched-panel-infinitary-panel-computers";
+  const row = await shown(`[data-setting="${id}"]`);
+  expect(line(row)).toBe("Shared as version 1.0.0. Which of your panels is it?");
+  await userEvent.selectOptions(row.querySelector("select") as HTMLSelectElement, "Computers");
+  await expect.poll(async () => line(await mineRow("computers"))).toBe("Shared as version 1.0.0.");
+  expect(document.querySelector(`[data-setting="${id}"]`)).toBeNull();
+
+  button(await mineRow("computers"), "Unlink computers from its shared copy").click();
+  await expect
+    .poll(async () => line(await shown(`[data-setting="${id}"]`)))
+    .toBe("Shared as version 1.0.0. None of your panels.");
+  expect(asked).toEqual([
+    { act: "match", listing: "infinitary-panel-computers", item: "computers" },
+    { act: "match", listing: "infinitary-panel-computers", item: null },
+  ]);
+});
+
+test("the item's page says the same, and an added copy of the person's own item says it is theirs", async () => {
+  const items = [shared("computers", { stands: "yours", yours: YOURS })];
+  const { bridge } = await openMine(() => ({ items, unmatched: [] }));
+  button(await mineRow("computers"), "computers").click();
+  await shown('[data-community-item="infinitary-panel-computers"]');
+  const own = await shown("[data-own-copy]");
+  expect(own.textContent).toContain("Shared as version 1.0.0. Yours has changed since.");
+  button(own, "What changed in computers").click();
+  await expect.poll(() => own.textContent).toContain("The computers panel shows battery level.");
+  await userEvent.keyboard("{Escape}");
+
+  bridge.answer("inf:settings:added-panels:get", [
+    {
+      title: "Computers",
+      added: {
+        id: LISTED.id,
+        author: "ana-r",
+        source: "https://github.com/ana-r/computers/computers",
+        version: "1.0.0",
+        commit: "d".repeat(40),
+      },
+    },
+  ]);
+  bridge.push("inf:settings:added:changed", {});
+  await userEvent.click(page.getByRole("tab", { name: "Added", exact: true }));
+  const added = await shown(`[data-setting="community-added-${LISTED.id}"]`);
+  await expect
+    .poll(() => added.querySelector("[data-added-own]")?.textContent)
+    .toBe("This is the shared copy of your own computers, so you can remove it.");
+  button(added, "Remove Computers");
+});
+
+test("a first mate's computer from before linked copies still lists what the person made", async () => {
+  const { bridge } = await openMine(() => ({ items: [], unmatched: [] }));
+  bridge.answer("inf:settings:listings:mine", [
+    { kind: "panel", id: "computers", name: "Computers", stands: "shared", version: "1.0.0" },
+  ]);
+  const asked = bridge.requests("inf:settings:listings:copies").length;
+  const view: ThisMac = {
+    role: "view",
+    deviceId: "air",
+    name: "Mac mini",
+    address: "192.168.1.20",
+    joinedAt: Date.now() - HOUR,
+    contact: "in-reach",
+    readOnly: null,
+    heardAt: Date.now(),
+    caughtUp: 0,
+  };
+  bridge.push("inf:devices:this-mac", view);
+  await userEvent.click(page.getByRole("tab", { name: "Find", exact: true }));
+  await userEvent.click(page.getByRole("tab", { name: "Mine", exact: true }));
+  await expect.poll(async () => line(await mineRow("computers"))).toBe("Shared as version 1.0.0.");
+  expect(bridge.requests("inf:settings:listings:copies")).toHaveLength(asked);
+});

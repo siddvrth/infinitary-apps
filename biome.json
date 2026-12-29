@@ -812,6 +812,7 @@
         "!tests/copy-record.integration.test.ts",
         "!src/core/listings/shareCommand.integration.test.ts",
         "!src/core/listings/sharePictures.bounded.integration.test.ts",
+        "!src/core/listings/sharedCopies.integration.test.ts",
         "!src/core/listings/sharePublish.integration.test.ts",
         "!src/core/listings/shareStopped.bounded.integration.test.ts",
         "!tests/registry-gone.integration.test.ts",

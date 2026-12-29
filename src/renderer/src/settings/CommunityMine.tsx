@@ -22,8 +22,9 @@ import { useFocusThroughSave } from "./useFocusThroughSave";
  * Community's Mine (docs/listing-share.md, "Mine"): every runbook and panel
  * the person made, with how each stands in the public list, and Share, Share
  * new version and Take back. A shared one also says which copy changed since
- * (CopyStory.tsx), and a listing no item matches asks which it is. Each press starts the item's share task, whose
- * card asks before anything is public or taken back.
+ * (CopyStory.tsx), and a listing no item matches asks which it is
+ * (UnmatchedRow.tsx). Each press starts the item's share task, whose card asks
+ * before anything is public or taken back.
  */
 
 /** Keeps the focus ring off the letters, with the text where the other rows' text is. */
