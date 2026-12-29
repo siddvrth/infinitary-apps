@@ -41,6 +41,7 @@
   "communityCopyNotSaved": "保存できませんでした。もう一度お試しください。",
   "communityCopyOnGitHub": "GitHub で見る",
   "communityCopyOnGitHubNamed": "GitHub で見る：{words}",
+  "communityCopyOwnUnread": "あなたのコピーを比較できなかったため、変更されている可能性があります。",
   "communityCopyProposed": {
     "plural": "count",
     "other": "GitHub で待っている変更の提案が{count}件"

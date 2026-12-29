@@ -41,6 +41,7 @@
   "communityCopyNotSaved": "無法儲存，請再試一次。",
   "communityCopyOnGitHub": "在 GitHub 上",
   "communityCopyOnGitHubNamed": "在 GitHub 上：{words}",
+  "communityCopyOwnUnread": "無法比較你的副本，它可能已有變更。",
   "communityCopyProposed": {
     "plural": "count",
     "other": "{count} 項變更提議正在 GitHub 上等待"

@@ -27,9 +27,10 @@ import { openSize, openWindow } from "./window";
  */
 
 const HOUR = 3_600_000;
+const OWN_UNREAD = "Your copy could not be compared, so it may have changed.";
 const commit = (words: string) => ({
   words,
-  at: Date.now() - HOUR,
+  at: new Date(2026, 11, 24, 12).getTime(),
   by: "sam-r",
   url: "https://github.com/ana-r/computers/commit/4be1c07",
 });
@@ -193,6 +194,7 @@ test("each shared item says which copy is ahead, and tells what changed in words
   const theirs = notes.querySelector('[data-copy-side="theirs"]') as HTMLElement;
   expect(theirs.textContent).toContain("Fix the disk bar on small windows");
   expect(theirs.textContent).toContain("by sam-r");
+  expect(theirs.querySelector("time")?.textContent).toBe("Dec 24, 2026");
   button(theirs, "On GitHub: Fix the disk bar on small windows").click();
   await expect.poll(() => opened).toEqual(["https://github.com/ana-r/computers/commit/4be1c07"]);
 
@@ -242,6 +244,8 @@ test("a shared copy that could not be read says why, and a proposed change links
     shared("reading", { stands: "unread", readAt: undefined }),
     shared("signed-out", { stands: "unread", failed: "signed-out", readAt: undefined }),
     shared("gone", { stands: "unread", failed: "gone" }),
+    shared("own-unread", { stands: "unread" }),
+    shared("own-unread-ahead", { stands: "unread", theirs: THEIRS }),
     shared("offline", { stands: "yours", yours: YOURS, failed: "unreachable" }),
     shared("asked", {
       stands: "in-step",
@@ -253,12 +257,22 @@ test("a shared copy that could not be read says why, and a proposed change links
     ["reading", "Shared as version 1.0.0.", "Reading the shared copy…"],
     ["signed-out", "Shared as version 1.0.0.", m.communityCopySignedOut()],
     ["gone", "Shared as version 1.0.0.", m.communityCopyGone()],
+    ["own-unread", "Shared as version 1.0.0.", OWN_UNREAD],
+    [
+      "own-unread-ahead",
+      "Shared as version 1.0.0. The shared copy has a change yours does not.",
+      OWN_UNREAD,
+    ],
     ["offline", "Shared as version 1.0.0. Yours has changed since.", m.communityCopyUnreachable()],
   ] as const) {
     const row = await mineRow(id);
     expect(line(row), id).toBe(stands);
     expect(row.querySelector("[data-copy-read]")?.textContent, id).toContain(why);
   }
+  // A version from a copy the shared one is ahead of would undo that change.
+  const share = (id: string) => `Share a new version of ${id}`;
+  expect(names(await mineRow("own-unread"))).toContain(share("own-unread"));
+  expect(names(await mineRow("own-unread-ahead"))).not.toContain(share("own-unread-ahead"));
   // A read that worked before says how old it is.
   expect((await mineRow("offline")).textContent).toContain("Last read: ");
   expect((await mineRow("reading")).textContent).not.toContain("Last read: ");

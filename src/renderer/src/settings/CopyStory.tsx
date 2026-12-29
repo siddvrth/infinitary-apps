@@ -1,5 +1,5 @@
 import { agoShown } from "@shared/ago";
-import { formatList } from "@shared/i18n/format";
+import { formatDate, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import type { CopyChange, CopySide, LinkedItem, SharedCopy } from "@shared/sharedCopies";
 import { useId, useState } from "react";
@@ -27,15 +27,16 @@ export function copyLine({ version = "", copy }: LinkedItem): string {
       return m.communityCopyTheirs({ version });
     case "both":
       return m.communityCopyBoth({ version });
-    // Their own copy is read here, so its change is known however the shared one stands.
+    // A copy that was read tells of its change, however the other one stands.
     case "unread":
-      return copy.yours ? m.communityCopyYours({ version }) : m.communityMineShared({ version });
+      if (copy.yours) return m.communityCopyYours({ version });
+      return copy.theirs ? m.communityCopyTheirs({ version }) : m.communityMineShared({ version });
     default:
       return m.communityMineShared({ version });
   }
 }
 
-/** Why the line may be older than GitHub, or null while the last read answered. */
+/** What the line cannot vouch for, or null when both copies were read. */
 function readWords({ stands, failed, readAt }: SharedCopy): string | null {
   switch (failed) {
     case "signed-out":
@@ -45,7 +46,8 @@ function readWords({ stands, failed, readAt }: SharedCopy): string | null {
     case "unreachable":
       return m.communityCopyUnreachable();
     case undefined:
-      return stands === "unread" && readAt === undefined ? m.communityCopyReading() : null;
+      if (stands !== "unread") return null;
+      return readAt === undefined ? m.communityCopyReading() : m.communityCopyOwnUnread();
   }
 }
 
@@ -89,7 +91,10 @@ export function CopyStory({
   return (
     <div className="fm-copy" data-copy={copy.stands}>
       {stale !== null && (
-        <p data-copy-read={copy.failed ?? "reading"} role="status">
+        <p
+          data-copy-read={copy.failed ?? (copy.readAt === undefined ? "reading" : "own")}
+          role="status"
+        >
           <span>{stale}</span>
           {copy.failed && copy.readAt !== undefined && (
             <span>{m.communityCopyLastRead({ ago: agoShown(copy.readAt, Date.now()) })}</span>
@@ -191,7 +196,7 @@ function Side({
   );
 }
 
-function Told({ change: { words, by, url, task } }: { change: CopyChange }) {
+function Told({ change: { words, at, by, url, task } }: { change: CopyChange }) {
   const show = (taskId: string) => {
     const shell = useShellStore.getState();
     if (shell.view !== "home") shell.setView("home");
@@ -200,31 +205,30 @@ function Told({ change: { words, by, url, task } }: { change: CopyChange }) {
   return (
     <li>
       <bdi>{words}</bdi>
-      {(by !== undefined || url !== undefined || task) && (
-        <span className="fm-copy-by">
-          {by !== undefined && <span>{m.communityByAuthor({ author: by })}</span>}
-          {url !== undefined && (
-            <button
-              type="button"
-              className="fm-shared-link"
-              aria-label={m.communityCopyOnGitHubNamed({ words })}
-              onClick={() => openPage(url)}
-            >
-              {m.communityCopyOnGitHub()}
-            </button>
-          )}
-          {task && (
-            <button
-              type="button"
-              className="fm-shared-link"
-              aria-label={`${task.key} ${task.title}`}
-              onClick={() => show(task.id)}
-            >
-              {task.key}
-            </button>
-          )}
-        </span>
-      )}
+      <span className="fm-copy-by">
+        <time dateTime={new Date(at).toISOString()}>{formatDate(at, { dateStyle: "medium" })}</time>
+        {by !== undefined && <span>{m.communityByAuthor({ author: by })}</span>}
+        {url !== undefined && (
+          <button
+            type="button"
+            className="fm-shared-link"
+            aria-label={m.communityCopyOnGitHubNamed({ words })}
+            onClick={() => openPage(url)}
+          >
+            {m.communityCopyOnGitHub()}
+          </button>
+        )}
+        {task && (
+          <button
+            type="button"
+            className="fm-shared-link"
+            aria-label={`${task.key} ${task.title}`}
+            onClick={() => show(task.id)}
+          >
+            {task.key}
+          </button>
+        )}
+      </span>
     </li>
   );
 }

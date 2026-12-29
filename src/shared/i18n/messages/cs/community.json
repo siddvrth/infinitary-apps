@@ -50,6 +50,7 @@
   "communityCopyNotSaved": "Nepodařilo se to uložit. Zkuste to znovu.",
   "communityCopyOnGitHub": "Na GitHubu",
   "communityCopyOnGitHubNamed": "Na GitHubu: {words}",
+  "communityCopyOwnUnread": "Vaši kopii se nepodařilo porovnat, takže se mohla změnit.",
   "communityCopyProposed": {
     "plural": "count",
     "one": "{count} navržená změna čeká na GitHubu",

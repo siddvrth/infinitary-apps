@@ -47,6 +47,7 @@
   "communityCopyNotSaved": "Não foi possível salvar. Tente de novo.",
   "communityCopyOnGitHub": "No GitHub",
   "communityCopyOnGitHubNamed": "No GitHub: {words}",
+  "communityCopyOwnUnread": "Não foi possível comparar sua cópia, então ela pode ter mudado.",
   "communityCopyProposed": {
     "plural": "count",
     "one": "{count} mudança proposta espera no GitHub",

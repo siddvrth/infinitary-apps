@@ -50,6 +50,7 @@
   "communityCopyNotSaved": "Не удалось сохранить. Попробуйте ещё раз.",
   "communityCopyOnGitHub": "На GitHub",
   "communityCopyOnGitHubNamed": "На GitHub: {words}",
+  "communityCopyOwnUnread": "Не удалось сравнить вашу копию, возможно, она изменилась.",
   "communityCopyProposed": {
     "plural": "count",
     "one": "{count} предложенное изменение ждёт на GitHub",

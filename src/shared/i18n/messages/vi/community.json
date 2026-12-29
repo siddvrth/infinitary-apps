@@ -41,6 +41,7 @@
   "communityCopyNotSaved": "Không lưu được. Hãy thử lại.",
   "communityCopyOnGitHub": "Trên GitHub",
   "communityCopyOnGitHubNamed": "Trên GitHub: {words}",
+  "communityCopyOwnUnread": "Không so sánh được bản của bạn, nên có thể bản đó đã thay đổi.",
   "communityCopyProposed": {
     "plural": "count",
     "other": "{count} thay đổi được đề xuất đang chờ trên GitHub"

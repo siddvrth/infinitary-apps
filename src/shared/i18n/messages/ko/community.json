@@ -41,6 +41,7 @@
   "communityCopyNotSaved": "저장하지 못했어요. 다시 시도하세요.",
   "communityCopyOnGitHub": "GitHub에서 보기",
   "communityCopyOnGitHubNamed": "GitHub에서 보기: {words}",
+  "communityCopyOwnUnread": "내 사본을 비교하지 못해 변경되었을 수 있습니다.",
   "communityCopyProposed": {
     "plural": "count",
     "other": "제안된 변경 {count}개가 GitHub에서 기다려요"

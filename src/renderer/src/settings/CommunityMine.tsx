@@ -122,7 +122,7 @@ export function CommunityMine({
     const presses = minePresses(item);
     const page = minePage(item);
     // Their own copy lacks what the shared one gained, so a version made from it would undo that.
-    const behind = item.copy?.stands === "theirs" || item.copy?.stands === "both";
+    const behind = item.copy?.theirs !== undefined;
     return (
       <SettingRow
         key={itemKey(item)}
