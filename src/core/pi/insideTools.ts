@@ -325,6 +325,7 @@ async function grepInside(
   let cutLines = false;
   let last = { name: "", line: 0 };
   let over = false;
+  let readAll = false;
   try {
     for await (const line of createInterface({ input: child.stdout as Readable })) {
       const one = lineOf(line);
@@ -348,11 +349,13 @@ async function grepInside(
       bytes += Buffer.byteLength(row) + 1;
       if (bytes <= 2 * DEFAULT_MAX_BYTES) lines.push(row);
     }
+    readAll = !over;
   } finally {
-    stop();
-    signal?.removeEventListener("abort", stop);
+    // A search's output ends before its exit code arrives, and one stopped in between has none.
+    if (!readAll) stop();
   }
   const end = await ended;
+  signal?.removeEventListener("abort", stop);
   signal?.throwIfAborted();
   if (end.failure && !over) throw new EnvironmentError(end.failure);
   // i18n-exempt: served to a crewmate's model in English
