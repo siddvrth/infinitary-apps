@@ -97,18 +97,21 @@ if (!$stage) {
 close($tells);
 close($asked);
 
-my ($pid, $network, $handed);
+my ($pid, $waits, $network, $handed);
 while (my $line = <$told>) {
   chomp $line;
   if ($line =~ /^pid (\d+)$/) { $pid = $1 }
-  elsif ($line eq 'spaces') {
+  elsif ($line eq 'spaces') { $waits = 1 }
+  elsif ($line eq 'exec') { $handed = 1 }
+  else { fail($line =~ s/^failed //r) }
+  # Two processes say these, in either order.
+  if ($pid && $waits) {
+    $waits = 0;
     # Its user range, which only a process outside it may set.
     put("/proc/$pid/uid_map", "0 $shift 65536") && put("/proc/$pid/gid_map", "0 $shift 65536") or fail("its users: $!");
     if ($set{network} eq 'open') { $network = network($pid) }
     syswrite($asks, "go\n");
   }
-  elsif ($line eq 'exec') { $handed = 1 }
-  else { fail($line =~ s/^failed //r) }
 }
 # The pipe closed as the first process became the image's own shell, or died before that.
 fail('its first process ended') if !$handed;

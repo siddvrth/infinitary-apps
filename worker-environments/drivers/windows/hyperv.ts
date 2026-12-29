@@ -48,6 +48,7 @@ const USABLE = 0.9;
 const DISK_BYTES = 64 * 2 ** 30;
 /** A first start also unpacks the image. */
 const START_MS = 240_000;
+const REMOVE_SECONDS = 120;
 const SSH_PORT = 2222;
 /** ssh's word for a connection it has not. */
 const NO_CONNECTION = 255;
@@ -91,10 +92,20 @@ if ($given.network) {
 } else { Get-VMNetworkAdapter -VM $vm | Remove-VMNetworkAdapter }
 $vm.Id.ToString()`;
 
+/** One that is turning itself off, as it does when its lease ends, takes neither step until it is off. */
 const REMOVE = `${FIND}
+$until = (Get-Date).AddSeconds($given.seconds)
 foreach ($vm in $found) {
-  Stop-VM -VM $vm -TurnOff -Force -WarningAction SilentlyContinue
-  Remove-VM -VM $vm -Force
+  $id = $vm.Id
+  while (Look { $_.Id -eq $id }) {
+    try {
+      Stop-VM -VM $vm -TurnOff -Force -WarningAction SilentlyContinue
+      Remove-VM -VM $vm -Force
+    } catch {
+      if ((Get-Date) -gt $until) { throw }
+      Start-Sleep -Milliseconds 500
+    }
+  }
 }`;
 
 type More = { network: "none" | "open"; vm: string };
@@ -302,7 +313,7 @@ export class HyperV implements WindowsRuntime {
   }
 
   async #clear(name: string): Promise<void> {
-    await this.#ask(REMOVE, { name, note: NOTE });
+    await this.#ask(REMOVE, { name, note: NOTE, seconds: REMOVE_SECONDS });
   }
 
   /** What Hyper-V says of the machine, or nothing when it has none. */
