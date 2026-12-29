@@ -63,12 +63,17 @@ done
 const READYING_SECONDS = 900;
 
 /**
- * Makes the workspace folder. With no network a runtime leaves the container's
+ * Makes the workspace folder, and gives it and each folder made on the way to
+ * it to $2, the image's own user, who may make none at the root and works in
+ * them and beside them. With no network a runtime leaves the container's
  * own name out of the hosts file, and then each program that looks it up, as
  * git does for a commit, waits seconds for a name server that is not there.
  */
 const FIRST_COMMAND = `
-mkdir -p -- "$1" || exit 1
+made=
+at=$1
+until [ -d "$at" ]; do made=$at; at=\${at%/*}; at=\${at:-/}; done
+[ -z "$made" ] || { mkdir -p -- "$1" && chown -R "$2" "$made"; } || exit 1
 grep -qsw -- "$(hostname)" /etc/hosts || echo "127.0.0.1 $(hostname)" >>/etc/hosts
 exit 0
 `;
@@ -326,8 +331,9 @@ export class ContainerDriver {
   }
 
   async #firstCommand(handle: string, path: string): Promise<void> {
-    if (this.#runtime.prepare) return this.#runtime.prepare(handle, path);
-    const { code, stderr } = await this.#runtime.run(handle, FIRST_COMMAND, [path]);
+    const user = await this.#runtime.run(handle, 'echo "$(id -u):$(id -g)"');
+    const args = [path, user.stdout.trim()];
+    const { code, stderr } = await this.#runtime.run(handle, FIRST_COMMAND, args, true);
     if (code !== 0) throw providerFailed(`the first command: ${stderr.trim()}`, true);
   }
 
@@ -357,7 +363,7 @@ export class ContainerDriver {
 
   async #runAsPerson(id: string, handle: string, workspace: string): Promise<void> {
     const user = [process.getuid?.(), process.getgid?.()].map(String);
-    const added = await this.#runtime.run(handle, ADD_USER, [...user, workspace]);
+    const added = await this.#runtime.run(handle, ADD_USER, [...user, workspace], true);
     if (added.code !== 0) throw providerFailed(`adding the user: ${added.stderr.trim()}`, true);
     await this.#ledger.mark(id, "user", user.join(":"));
   }
@@ -366,11 +372,14 @@ export class ContainerDriver {
     if (!(await this.#ledger.mark(id, "setup", String(process.pid)))) {
       const holder = Number(await this.#ledger.marked(id, "setup"));
       if (alive(holder)) throw providerFailed("another process is running its setup", true);
-      await this.#fail(id, { kind: "provider", message: "its setup was cut short", retry: false });
+      await this.#fail(id, cutShort("the process that ran it ended"));
     }
     for (const command of commands) {
       const script = 'cd -- "$1" && exec /bin/sh -c "$2"';
-      const { code, stderr } = await this.#runtime.run(handle, script, [path, command]);
+      // How far one got whose end never came is not known, and no command is run twice.
+      const { code, stderr } = await this.#runtime
+        .run(handle, script, [path, command])
+        .catch((error: Error) => this.#fail(id, cutShort(error.message)));
       if (code === 0) continue;
       const message = `${command} ended with ${code}: ${stderr.trim().slice(-500)}`;
       await this.#fail(id, { kind: "spec", field: "setup", message });
@@ -504,6 +513,12 @@ export class ContainerDriver {
     await this.#ledger.setLeaseEnd(id, end);
   }
 }
+
+const cutShort = (why: string): Failure => ({
+  kind: "provider",
+  message: `its setup was cut short: ${why}`,
+  retry: false,
+});
 
 const after = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
 

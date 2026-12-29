@@ -861,6 +861,7 @@
         "!src/core/secrets/cloudRuns.test.ts",
         "!tests/worker-environments/execNames.integration.test.ts",
         "!tests/worker-environments/launchWords.integration.test.ts",
+        "!tests/worker-environments/keptFolders.integration.test.ts",
         "!tests/worker-environments/wslBusy.integration.test.ts",
         "!src/core/secrets/bring.test.ts",
         "!src/core/secrets/bringElsewhere.test.ts",

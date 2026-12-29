@@ -10,9 +10,8 @@ const WINDOWS = ["C:\\Windows\\system32", "C:\\Windows\\System32\\OpenSSH\\"];
 const FILES = [
   "C:\\Windows\\System32\\OpenSSH\\ssh.exe",
   "C:\\Users\\Ann\\scoop\\shims\\git.exe",
-  ...["cmd\\git.exe", "bin\\git.exe", "mingw64\\bin\\git.exe", "usr\\bin\\ssh.exe"].map(
-    (file) => `${GIT}\\${file}`,
-  ),
+  ...["cmd\\git.exe", "bin\\git.exe", "mingw64\\bin\\git.exe"].map((file) => `${GIT}\\${file}`),
+  ...["usr\\bin\\ssh.exe", "usr\\bin\\ssh-keygen.exe"].map((file) => `${GIT}\\${file}`),
 ];
 const exists = (path: string) => FILES.includes(path);
 
@@ -23,4 +22,10 @@ it.each(["cmd", "bin", "mingw64\\bin"])("finds Git's ssh from a search path with
 
 it("never takes Windows' own", () => {
   expect(gitSsh({ PATH: WINDOWS.join(";") }, exists)).toBeUndefined();
+});
+
+// Bug: the machine's key was made with a program of Windows that a PC can lack, after its images had come.
+it.each(["ssh.exe", "ssh-keygen.exe"])("takes no Git that brings no %s", (missing) => {
+  const without = (path: string) => exists(path) && !path.endsWith(`usr\\bin\\${missing}`);
+  expect(gitSsh({ Path: `${GIT}\\cmd` }, without)).toBeUndefined();
 });

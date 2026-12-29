@@ -51,11 +51,12 @@ export function savedRunsIn(value: unknown): RunsIn {
 export const runtimeFactSchema = z.object({
   runtime: containerRuntimeSchema,
   /**
-   * `stopped`: installed, and its engine or service does not answer.
+   * `stopped`: installed, and its engine or service does not answer; for WSL and Hyper-V, Windows did not answer.
    * `needs-access`: Windows lets only a member of its Hyper-V Administrators use it.
+   * `needs-git`: Hyper-V is reached with the ssh of Git for Windows, which is not there.
    * `unsupported`: this system cannot have it.
    */
-  state: z.enum(["ready", "stopped", "missing", "needs-access", "unsupported"]),
+  state: z.enum(["ready", "stopped", "missing", "needs-access", "needs-git", "unsupported"]),
 });
 export type RuntimeFact = z.infer<typeof runtimeFactSchema>;
 

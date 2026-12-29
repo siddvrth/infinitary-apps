@@ -1,17 +1,19 @@
-# Runs once, before anything else of a new virtual machine's own, from the disc
-# the driver gave it:
+# Runs before anything else of a new virtual machine's own, from the disc the
+# driver gave it, at each boot until one got to its end:
 #   sh first.sh <the disc's folder>
 # The driver has no way in until the ssh below answers, so that comes first, and
 # then /run/workenv.log says how the rest went, as start.pl's own output does.
 disc=$1
 log=/run/workenv.log
 here=/workenv
+[ ! -e "$here/whole" ] || exit 0
 umask 077
 mkdir -p "$here"
 cp "$disc/start.pl" "$disc/exec.pl" "$disc/settings" "$disc/authorized_keys" "$here/"
 
 # A root whose password is locked is let in by no key either.
 usermod -p '*' -s /bin/sh root
+rm -f "$here/host_key"
 ssh-keygen -q -t ed25519 -N '' -f "$here/host_key"
 cat >"$here/sshd_config" <<END
 HostKey $here/host_key
@@ -55,6 +57,7 @@ cat >/etc/systemd/system/workenv.service <<END
 DefaultDependencies=no
 After=local-fs.target $2
 Wants=$2
+ConditionPathExists=$here/whole
 [Service]
 CPUWeight=100
 MemoryAccounting=yes
@@ -67,7 +70,6 @@ END
 wait=/etc/systemd/system/systemd-networkd-wait-online.service.d
 mkdir -p "$wait"
 printf '[Service]\nTimeoutStartSec=30\n' >"$wait/workenv.conf"
-touch /etc/cloud/cloud-init.disabled
 systemctl daemon-reload
 systemctl mask --now --no-block ssh.service ssh.socket apt-daily.timer apt-daily-upgrade.timer
 [ -n "$2" ] || systemctl mask --now --no-block systemd-networkd-wait-online.service
@@ -88,6 +90,10 @@ for disk in /sys/class/block/sd?; do
   [ "$(dd if="$disk" bs=1 skip=257 count=5 2>/dev/null)" != ustar ] || image=$disk
 done
 [ -n "$image" ] || fail 'no disk has its image'
+rm -rf /env
 tar -b 2048 --numeric-owner --xattrs --xattrs-include='*' -xpf "$image" -C / || fail 'its image'
+# Only a whole one starts, and only once its files are on the disk: a boot cut off before here is done again.
+sync
+touch "$here/whole" /etc/cloud/cloud-init.disabled
 sync
 systemctl start --no-block workenv.service

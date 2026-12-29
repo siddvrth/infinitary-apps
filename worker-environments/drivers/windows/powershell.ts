@@ -39,7 +39,7 @@ try {
     child.stdin.on("error", () => {});
     child.stdin.end(JSON.stringify(given));
     child.once("error", (error) =>
-      reject(providerFailed(`powershell.exe: ${error.message}`, false)),
+      reject(providerFailed(`powershell.exe: ${error.message}`, true)),
     );
     const done = (code: number | null) => {
       if (code === 0) resolve(stdout.trim());

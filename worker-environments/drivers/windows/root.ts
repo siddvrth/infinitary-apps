@@ -8,6 +8,8 @@ import { contentPadding, entryHeader, ownEntry } from "./tar.ts";
 export const OURS = "/workenv";
 export const SETTINGS = `${OURS}/settings`;
 export const IMAGE_FOLDER = "/env";
+/** Where the two scripts keep what holds only while the environment runs. */
+export const RUN = "/run/workenv";
 /** Perl warns of a language the Linux has not, among the command's own errors. */
 const PERL = ["/usr/bin/env", "LC_ALL=C", "/usr/bin/perl"];
 export const START = [...PERL, `${OURS}/start.pl`, SETTINGS];
@@ -61,7 +63,7 @@ export function settingsOf(
   network: "none" | "open" | "machine",
 ): string {
   return guestSettings({
-    run: "/run/workenv",
+    run: RUN,
     root: IMAGE_FOLDER,
     cgroup: `/sys/fs/cgroup/${container.name}`,
     shift: String(FIRST_USER),

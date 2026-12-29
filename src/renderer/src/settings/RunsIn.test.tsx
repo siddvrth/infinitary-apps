@@ -49,7 +49,7 @@ describe("Runs in's options", () => {
     ]);
   });
 
-  it("offer WSL and Hyper-V on a Windows PC, and say which waits for the person's access", () => {
+  it("offer WSL and Hyper-V on a Windows PC, and say which Windows keeps from the person's account", () => {
     const shown = labels([
       { runtime: "docker", state: "unsupported" },
       { runtime: "podman", state: "unsupported" },
@@ -58,7 +58,7 @@ describe("Runs in's options", () => {
       { runtime: "hyperv", state: "needs-access" },
     ]);
     expect(shown).toContain("WSL");
-    expect(shown).toContain("Hyper-V · needs your access");
+    expect(shown).toContain("Hyper-V · not allowed for your account");
   });
 
   it("carry no mark while the computer has not said", () => {

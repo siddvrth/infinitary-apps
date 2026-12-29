@@ -63,7 +63,7 @@ export interface Runtime {
   start(handle: string): Promise<void>;
   inspect(name: string): Promise<Found | undefined>;
   list(label: string, value: string): Promise<Found[]>;
-  /** `asKeeper` runs it as the first process's own user, where that is not the image's. */
+  /** `asKeeper` runs it as root, where the runtime can, and not as the image's own user. */
   run(
     handle: string,
     script: string,
@@ -211,6 +211,8 @@ const NO_IMAGE =
 
 abstract class CommandLine {
   abstract readonly name: EngineName;
+  /** The options that make `exec` run a command as root; none leaves it the image's own user. */
+  protected readonly keeper: readonly string[] = [];
   readonly #env: RuntimeEnv | undefined;
   protected readonly questions: Questions | undefined;
 
@@ -276,8 +278,14 @@ abstract class CommandLine {
     throw providerFailed(`${this.name} start: ${lastLine(stderr)}`, true);
   }
 
-  run(handle: string, script: string, args: readonly string[] = []): Promise<Output> {
-    return this.call(["exec", handle, "/bin/sh", "-c", script, "workenv", ...args]);
+  run(
+    handle: string,
+    script: string,
+    args: readonly string[] = [],
+    asKeeper = false,
+  ): Promise<Output> {
+    const user = asKeeper ? this.keeper : [];
+    return this.call(["exec", ...user, handle, "/bin/sh", "-c", script, "workenv", ...args]);
   }
 }
 
@@ -290,6 +298,7 @@ type EngineContainer = {
 abstract class Engine extends CommandLine {
   readonly isolation = "container";
   readonly wholeCpus = false;
+  protected override readonly keeper = ["--user", "0"];
 
   create(container: NewContainer): Promise<void> {
     // Without a swap limit equal to it, a memory limit lets as much again go to swap.

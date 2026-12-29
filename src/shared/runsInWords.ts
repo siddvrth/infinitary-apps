@@ -25,9 +25,13 @@ export function containerAppMark({ runtime, state }: RuntimeFact): string {
     case "missing":
       return m.settingsProjectsRunsInMissing();
     case "stopped":
-      return m.settingsProjectsRunsInStopped();
+      return isWindowsRuntime(runtime)
+        ? m.settingsProjectsRunsInNoAnswer()
+        : m.settingsProjectsRunsInStopped();
     case "needs-access":
       return m.settingsProjectsRunsInNeedsAccess();
+    case "needs-git":
+      return m.settingsProjectsRunsInNeedsGit();
     case "unsupported":
       return isWindowsRuntime(runtime)
         ? m.settingsProjectsRunsInOnlyWindows()

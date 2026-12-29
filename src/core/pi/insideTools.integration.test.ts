@@ -134,7 +134,7 @@ describe.skipIf(process.platform === "win32")("file tools inside an environment"
     await expect(call("grep", { pattern: "x", path: "gone" })).rejects.toThrow("Path not found");
   });
 
-  // A bug this change fixes: on Hyper-V a search was stopped before its exit code came over SSH.
+  // Over SSH a search's exit code arrives after its output has ended.
   it("wait for a search's exit code after its output ended", async () => {
     exitsLate = "0.3";
     expect(await call("grep", { pattern: "a needle" })).toBe("src/deep/Part.tsx:1: a needle");

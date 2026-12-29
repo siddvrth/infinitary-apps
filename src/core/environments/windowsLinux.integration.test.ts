@@ -1,8 +1,9 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   writeFileSync,
@@ -167,6 +168,29 @@ describe.skipIf(process.platform !== "win32" || !RUNTIME)("a task in a Windows P
       expect(out.split("\0").slice(0, -1)).toEqual([...Object.values(values), ...words]);
     };
     for (let turn = 0; turn < 20; turn++) await Promise.all([one(), one(), one()]);
+  });
+
+  // The standard's rule 6: a command that never ran, or whose environment went away, is never the
+  // command's own failure. ssh gives 255 for a lost connection, and a command can end so by itself.
+  it("tells a command's own end from a lost connection to it", async () => {
+    const inside = (await here.insideOf(TASK)) as InsideTask;
+    const own = await inside.exec(["/bin/sh", "-c", "exit 255"]);
+    own.child.stdin?.end();
+    expect(await own.ended).toEqual({ code: 255, signal: null });
+    if (RUNTIME !== "hyperv") return;
+    const cut = await inside.exec(["/bin/sh", "-c", "echo up; sleep 60"]);
+    await new Promise((up) => cut.child.stdout?.once("data", up));
+    const state = join(process.env.WORKENV_DRIVER_STATE || join(root, "state"), RUNTIME);
+    const vms = readdirSync(state)
+      .map((name) => join(state, name, "kept.json"))
+      .filter((file) => existsSync(file))
+      .map((file) => JSON.parse(readFileSync(file, "utf8")).more.vm as string);
+    expect(vms).toHaveLength(1);
+    // The program that carries ssh's bytes to this machine, and no other's.
+    const cuts = `Get-CimInstance Win32_Process -Filter "Name='hvc.exe'" | Where-Object { $_.CommandLine -like '*${vms[0]}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`;
+    execFileSync("powershell.exe", ["-NoProfile", "-Command", cuts], { env: hostEnv() });
+    const { failure } = await cut.ended;
+    expect(failure).toMatchObject({ kind: "provider", retry: true });
   });
 
   it("has the network its project allows, with an address and a way out", async () => {

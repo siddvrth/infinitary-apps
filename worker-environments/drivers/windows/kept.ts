@@ -1,11 +1,40 @@
-import { mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { createServer, type Server } from "node:net";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { providerFailed } from "../../lib/protocol.ts";
-import { alive, type Found } from "../container/runtimes.ts";
+import type { Found } from "../container/runtimes.ts";
 
 /** What the driver keeps of an environment whose maker has no place for it. `more` is the runtime's own. */
 export type Kept<More> = { labels: Record<string, string>; more: More };
+
+/** Making or removing one takes minutes at most, so a wait past this is for a process that hangs. */
+const WAIT_MS = 15 * 60_000;
+
+/**
+ * Where a process listens while it has an environment to itself. The system
+ * takes that away as the process ends, however it ends, so nothing is left
+ * behind that a later process could take for a living one's.
+ */
+function lockAt(folder: string): string {
+  const name = `workenv-${createHash("sha256").update(folder).digest("hex").slice(0, 16)}`;
+  if (process.platform === "win32") return `\\\\.\\pipe\\${name}`;
+  // Only tests come here on another system, and macOS has no such name without a file.
+  return process.platform === "linux" ? `\0${name}` : `/tmp/${name}`;
+}
+
+/** Listens there, or gives nothing when another one does. */
+function takenAt(at: string): Promise<Server | undefined> {
+  return new Promise((resolve, reject) => {
+    const lock = createServer((caller) => caller.destroy());
+    lock.once("error", (error: NodeJS.ErrnoException) => {
+      if (error.code === "EADDRINUSE") resolve(undefined);
+      else reject(providerFailed(`its lock: ${error.message}`, true));
+    });
+    lock.listen(at, () => resolve(lock));
+  });
+}
 
 /**
  * One folder for each environment, beside the ledger's own files: its disks,
@@ -15,9 +44,11 @@ export type Kept<More> = { labels: Record<string, string>; more: More };
  */
 export class KeptFolders<More> {
   readonly #folder: string;
+  readonly #waitMs: number;
 
-  constructor(folder: string) {
+  constructor(folder: string, waitMs = WAIT_MS) {
     this.#folder = folder;
+    this.#waitMs = waitMs;
   }
 
   at(name: string, file: string): string {
@@ -29,32 +60,24 @@ export class KeptFolders<More> {
     return text === undefined ? undefined : JSON.parse(text);
   }
 
-  /** One process at a time; one that was killed leaves its number behind. */
+  /** One caller at a time, in this process or another. After `waitMs` it gives up, and `work` is not begun. */
   async #alone<T>(name: string, work: () => Promise<T>): Promise<T> {
-    const lock = this.at(name, "lock");
+    const at = lockAt(this.at(name, "lock"));
+    const deadline = Date.now() + this.#waitMs;
     for (;;) {
-      const mine = await open(lock, "wx").catch(() => undefined);
-      if (mine) {
+      const lock = await takenAt(at);
+      if (lock) {
         try {
-          await mine.writeFile(String(process.pid));
-          await mine.close();
           return await work();
         } finally {
-          await rm(lock, { force: true });
+          await new Promise((closed) => lock.close(closed));
         }
       }
-      if (await this.#held(name)) await setTimeout(100);
-      else await rm(lock, { force: true });
+      if (Date.now() >= deadline) {
+        throw providerFailed("another process has been busy with this environment", true);
+      }
+      await setTimeout(100);
     }
-  }
-
-  /** Whether a living process has it now. A lock just taken can be empty for a moment. */
-  async #held(name: string): Promise<boolean> {
-    const lock = this.at(name, "lock");
-    const holder = Number(await readFile(lock, "utf8").catch(() => ""));
-    if (holder) return alive(holder);
-    const taken = await stat(lock).catch(() => undefined);
-    return taken !== undefined && Date.now() - taken.mtimeMs < 5000;
   }
 
   /** Makes what `kept` tells of, all of it or, once cleared, nothing. */
@@ -106,10 +129,14 @@ export class KeptFolders<More> {
   /** Clears what a create that was killed part way left behind, which nothing else would find. */
   async clearHalfMade(name: string, clear: () => Promise<void>): Promise<void> {
     if (!(await stat(this.at(name, "begun")).catch(() => undefined))) return;
-    if (await this.#held(name)) return;
-    await this.#alone(name, async () => {
+    const lock = await takenAt(lockAt(this.at(name, "lock")));
+    // Its maker is at it still.
+    if (!lock) return;
+    try {
       if (!(await this.read(name))) await this.#clear(name, clear);
-    });
+    } finally {
+      await new Promise((closed) => lock.close(closed));
+    }
   }
 
   /** The names whose record has this label. */
@@ -117,6 +144,14 @@ export class KeptFolders<More> {
     const names = await readdir(this.#folder).catch(() => []);
     const kept = await Promise.all(names.map((name) => this.read(name)));
     return names.filter((_, index) => kept[index]?.labels[label] === value);
+  }
+
+  /** Whether any is left here, whole or half made. This asks nothing of the runtime, which may be gone or refuse. */
+  async holdsAny(): Promise<boolean> {
+    const names = await readdir(this.#folder).catch(() => []);
+    const files = names.flatMap((name) => [this.at(name, "kept.json"), this.at(name, "begun")]);
+    const found = await Promise.all(files.map((file) => stat(file).catch(() => undefined)));
+    return found.some(Boolean);
   }
 
   /** Whether it ever started, and when. */

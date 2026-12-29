@@ -21637,6 +21637,7 @@
                     "stopped",
                     "missing",
                     "needs-access",
+                    "needs-git",
                     "unsupported"
                   ]
                 }
@@ -239017,6 +239018,7 @@
                         "stopped",
                         "missing",
                         "needs-access",
+                        "needs-git",
                         "unsupported"
                       ]
                     }
@@ -254416,6 +254418,7 @@
                   "stopped",
                   "missing",
                   "needs-access",
+                  "needs-git",
                   "unsupported"
                 ]
               }

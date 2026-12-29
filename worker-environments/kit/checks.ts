@@ -68,6 +68,9 @@ async function endsWithItsExec(bench: Bench, id: string): Promise<void> {
   expect(before === after, "what the command started is still running");
 }
 
+/** Small, with a user of its own that is not root (memcached). Pinned, as the kit's own image is. */
+const OWN_USER_IMAGE =
+  "docker.io/library/memcached@sha256:6cddaa7796e9322de7ca2778b48ed7878c51b6514acaa68773f3282a75c76f32";
 const WORKER_HOME = "/tmp/workenv-home";
 const JOURNAL = "/tmp/workenv-journal";
 /** On a busy computer the answer to a create and a first command inside take seconds of a lease. */
@@ -745,6 +748,25 @@ const rules: Check[] = [
         }
       } finally {
         server.close();
+      }
+      return undefined;
+    },
+  },
+  {
+    id: "image-user",
+    level: "core",
+    title: "An image whose own user is not root works in its workspace and beside it",
+    claimed: (facts) => facts.capabilities.base.includes("image"),
+    async run(bench) {
+      const base = { image: OWN_USER_IMAGE };
+      const workspace = { mode: "inside", path: "/made/for/copy" } as const;
+      const { id } = await bench.create(bench.spec({ base, workspace }));
+      try {
+        expect((await bench.sh(id, "id -u")) !== "0", "a command does not run as the image's user");
+        const said = await bench.sh(id, "echo here >file && mkdir ../beside && cat file");
+        expect(said === "here", "the file's content differs");
+      } finally {
+        await bench.destroy(id);
       }
       return undefined;
     },

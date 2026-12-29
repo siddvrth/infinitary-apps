@@ -109,7 +109,7 @@ and `runsInOf` in `src/core/tasks/taskRunsIn.ts` is the one reader,
 so a later change of the setting moves no started task.
 Each one not installed, not running or not allowed to the person's account on the project's chosen computer is marked in the list.
 The window asks `inf:computers:runtimes`, the home answers for itself or asks that computer (`src/core/placed/containerApps.ts`), and Automatic or a computer that cannot say marks nothing.
-WSL and Hyper-V are listed only where the home knows the two names and a Windows PC could run the project.
+WSL and Hyper-V are listed where the home knows the two names, except for a chosen computer that says it can have neither.
 A mark refuses nothing: each start reads the app again.
 The start of a quit ends a container app's program that is still answering, and what it started, and no question starts after it (`stopContainerAsks`).
 On Linux, Podman tests its store in the person's home as it answers and,
@@ -250,7 +250,7 @@ A conversation stays on the computer, so nothing of the app's speaks through the
 
 A folder of Windows has no such path in Linux, so WSL and Hyper-V share none and `shared` is refused by the field's name, `workspace.mode`.
 The copy inside is at the path Git Bash gives the same folder: `C:\Users\me\x` is `/c/Users/me/x`.
-So a crewmate reads one form whether its commands run in Git Bash or inside, and is told so (`FILES_INSIDE` in `crewCommandTool.ts`).
+So a crewmate reads one form whether its commands run in Git Bash or inside, and its session's instructions on a Windows computer say so (`WINDOWS_PATHS` in `crewCommandTool.ts`).
 
 `insidePaths.ts` is the one place that turns one form into the other, for the file tools, the files that cross and the words of the app's commands.
 It finds a task's folders in a text, in any form Windows writes them, and leaves every other path as its writer meant it.
@@ -291,6 +291,7 @@ and the first mate's next start destroys the ones that computer's service had op
 A computer its home removed, and a first mate that steps down for one that took over, destroy every container they made (`endEveryContainer`),
 since no task closes them there any more.
 A runtime that does not answer leaves the removal unfinished, and its next try asks again;
+so does a WSL or Hyper-V that Windows no longer lets the app use while the driver's record still names an environment there;
 a step-down goes on without it, and logs that they stay.
 A command the app starts for a task, such as a page's saved start, fails while the task's container is not open, and never runs on the computer instead.
 

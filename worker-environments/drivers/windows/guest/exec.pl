@@ -3,7 +3,8 @@
 # The value of the nth NAME, from 0, is in WORKENV_V_n, so a name can never
 # steer this script and no command line holds a value. This process's own
 # streams become the command's, and its exit code comes back; 125 says that
-# the environment is not running.
+# the environment is not running. Over ssh 255 is also a lost connection, so a
+# command's own 255 leaves a file named by the word in WORKENV_V_END.
 # <for> is "task", which starts in the workspace, or "driver" or "root", which start at the root.
 # start.pl started the environment, and says what is where.
 use strict;
@@ -14,6 +15,7 @@ use POSIX ();
 
 my ($file, $for, @words) = @ARGV;
 my @names = splice(@words, 0, shift @words);
+my $end = $ENV{WORKENV_V_END} // '';
 my @values = map { $ENV{"WORKENV_V_$_"} // '' } 0 .. $#names;
 
 # start.pl reads the same file: NUL-ended "name=value" words.
@@ -131,11 +133,13 @@ close($joins);
 close($starting);
 waitpid($child, 0);
 my $status = $?;
+my $code = $status & 127 ? 128 + ($status & 127) : $status >> 8;
 # Its first process gone, an environment ends every other one with it.
 my $stopped = !kill(0, $keeper);
 syswrite($alive, '.');
 POSIX::_exit(125) if $stopped;
-POSIX::_exit($status & 127 ? 128 + ($status & 127) : $status >> 8);
+if ($code == 255 && $end =~ /^[0-9a-f-]+$/) { open(my $mark, '>', "$set{run}/end-$end") }
+POSIX::_exit($code);
 
 # The image's own user, by name or number, as an engine reads it: "user", "user:group" or their numbers.
 my ($uid, $gid, $home);

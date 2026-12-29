@@ -46,7 +46,8 @@ export type Launcher = (
 export type ExecFace = {
   /** Fails when the driver has no such environment. */
   open(id: string): Promise<Launcher>;
-  failure(id: string, code: number | null): Promise<Failure | undefined>;
+  /** `launch` is what started the command that ended so. */
+  failure(id: string, code: number | null, launch: Launch): Promise<Failure | undefined>;
 };
 
 type Waiting = { method: Method; resolve(result: never): void; reject(error: Error): void };
@@ -257,5 +258,5 @@ export async function startThrough(
     return kill(signal);
   };
   // An end its own caller asked for is no failure of the driver's.
-  return watched(child, async (code) => (asked ? undefined : face.failure(id, code)));
+  return watched(child, async (code) => (asked ? undefined : face.failure(id, code, launch)));
 }

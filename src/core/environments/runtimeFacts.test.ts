@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { ContainerRuntime, RuntimeFact } from "@shared/runsIn";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { NEEDS_ACCESS } from "../../../worker-environments/drivers/windows/hyperv.ts";
+import { NEEDS_ACCESS, NEEDS_GIT } from "../../../worker-environments/drivers/windows/hyperv.ts";
 import { EnvironmentError } from "../../../worker-environments/lib/protocol.ts";
 import { refuseUncontained, runtimeFact } from "./runtimeFacts";
 
@@ -64,6 +64,8 @@ describe("what a container runtime says of itself", () => {
     expect(await on("win32", "wsl", fails({ retry: true }))).toBe("stopped");
     const refused = fails({ field: NEEDS_ACCESS, retry: false });
     expect(await on("win32", "hyperv", refused)).toBe("needs-access");
+    const noSsh = fails({ field: NEEDS_GIT, retry: false });
+    expect(await on("win32", "hyperv", noSsh)).toBe("needs-git");
   });
 });
 
@@ -91,7 +93,15 @@ describe("a start whose commands run in a container", () => {
     expect(await refusal("wsl", "openai-codex", facts("ready"))).toBeUndefined();
     // Each names the command that lets it start.
     expect(await refusal("wsl", "openai-codex", facts("missing"))).toMatch(/wsl --install/);
-    expect(await refusal("hyperv", "openai-codex", facts("missing"))).toMatch(/Microsoft-Hyper-V/);
+    // One command does all that needs an administrator, and what ends by asking to restart comes last.
+    expect(await refusal("hyperv", "openai-codex", facts("missing"))).toMatch(
+      /S-1-5-32-578.*Microsoft-Hyper-V/,
+    );
+    expect(await refusal("hyperv", "openai-codex", facts("needs-git"))).toMatch(/git-scm\.com/);
+    // Neither is an app that a person starts.
+    expect(await refusal("wsl", "openai-codex", facts("stopped"))).toMatch(
+      /Windows did not answer/,
+    );
     expect(await refusal("hyperv", "openai-codex", facts("needs-access"))).toMatch(/S-1-5-32-578/);
     expect(await refusal("wsl", "openai-codex", facts("unsupported"))).toMatch(/Windows/);
     // Another computer answers for its own runtime, but the provider is known here.

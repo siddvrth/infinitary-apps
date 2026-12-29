@@ -10,8 +10,8 @@ What the first mate is now told:
 
 What a crewmate on a Windows PC whose commands run in one is now told:
 
-- `app_command`'s description says that `C:\Users\x` is `/c/Users/x` inside, and that both name the same file in the app's own commands and file tools.
+- The session's own instructions say that `C:\Users\x` is `/c/Users/x` inside, and that both name the same file in the app's own commands and file tools.
   A crewmate anywhere else reads what it did before.
 
-Home: the first in the project-settings line alone, which is read through `app_state`; the second in `FILES_INSIDE`, which only a crewmate whose copy is inside reads.
+Home: the first in the project-settings line alone, which is read through `app_state`; the second in `WINDOWS_PATHS`, which `filesInside()` adds to the session's instructions on a Windows computer alone, for a crewmate whose copy is inside.
 The fixed context does not grow.

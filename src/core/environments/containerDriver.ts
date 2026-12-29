@@ -10,6 +10,7 @@ import {
   type Runtime,
 } from "../../../worker-environments/drivers/container/runtimes.ts";
 import { WindowsExec } from "../../../worker-environments/drivers/windows/exec.ts";
+import { KeptFolders } from "../../../worker-environments/drivers/windows/kept.ts";
 import {
   WINDOWS_RUNTIMES,
   type WindowsRuntimeName,
@@ -88,15 +89,20 @@ export const runtimeOf = (runtime: ContainerRuntime, questions?: Questions): Run
 /** The exec face's script for a container engine. */
 const engineExecScript = (driversDir: string) => join(driversDir, "container", "exec.sh");
 
-type Kept = Pick<ContainerHostOptions, "runtime" | "stateDir" | "driversDir">;
+type Recorded = Pick<ContainerHostOptions, "runtime" | "stateDir">;
+type Kept = Recorded & Pick<ContainerHostOptions, "driversDir">;
 
-const recordIn = ({ runtime, stateDir }: Kept) =>
+const recordIn = ({ runtime, stateDir }: Recorded) =>
   ledgerFolder(runtime, { WORKENV_DRIVER_STATE: stateDir });
 
 function windowsRuntime(kept: Kept & { runtime: WindowsRuntimeName }) {
   const guest = pathToFileURL(join(kept.driversDir, "windows", "guest/"));
   return WINDOWS_RUNTIMES[kept.runtime](recordIn(kept), () => hostEnv(), guest);
 }
+
+/** Whether a runtime of Windows still holds an environment, by the driver's own record. */
+export const holdsAny = (kept: Recorded): Promise<boolean> =>
+  new KeptFolders(recordIn(kept)).holdsAny();
 
 const isWindows = (kept: Kept): kept is Kept & { runtime: WindowsRuntimeName } =>
   isWindowsRuntime(kept.runtime);

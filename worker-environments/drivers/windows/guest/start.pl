@@ -123,12 +123,20 @@ kill('KILL', $network) if $network;
 put("$group/cgroup.kill", '1');
 POSIX::_exit(0);
 
+sub device {
+  my ($path, $number) = @_;
+  return $intel ? syscall($call{mknod}, $path, 020666, $number) : syscall($call{mknodat}, AT_FDCWD, $path, 020666, $number);
+}
+
 # A network of its own, out of which its programs reach the world and nothing
 # reaches them: distributions share one, where another task would reach every
 # port this one opens.
 sub network {
   my ($of) = @_;
-  if (!-e '/dev/net/tun') { mkdir('/dev/net'); syscall($call{mknod} // $call{mknodat}, $intel ? ('/dev/net/tun', 020666, 10 << 8 | 200) : (AT_FDCWD, '/dev/net/tun', 020666, 10 << 8 | 200)) }
+  if (!-e '/dev/net/tun') {
+    mkdir('/dev/net');
+    device('/dev/net/tun', 10 << 8 | 200) == 0 or fail("its network's device: $!");
+  }
   pipe(my $up, my $says) or fail("a pipe: $!");
   my $child = fork() // fail("a process: $!");
   if (!$child) {
@@ -173,9 +181,7 @@ sub first {
   umask(0);
   my %devices = (null => [1, 3], zero => [1, 5], full => [1, 7], random => [1, 8], urandom => [1, 9], tty => [5, 0]);
   for my $name (sort keys %devices) {
-    my ($path, $number) = ("/dev/$name", $devices{$name}[0] << 8 | $devices{$name}[1]);
-    my $made = $intel ? syscall($call{mknod}, $path, 020666, $number) : syscall($call{mknodat}, AT_FDCWD, $path, 020666, $number);
-    $made == 0 or $stop->("the device $name");
+    device("/dev/$name", $devices{$name}[0] << 8 | $devices{$name}[1]) == 0 or $stop->("the device $name");
   }
   umask(0022);
   $folder->($_) for qw(/dev/pts /dev/shm);

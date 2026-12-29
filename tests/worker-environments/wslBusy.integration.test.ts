@@ -92,6 +92,8 @@ describe.skipIf(process.platform === "win32")("a WSL that is busy with other dis
   });
 });
 
+const NO_LAUNCH = { command: "wsl.exe", args: [], env: {} };
+
 describe.skipIf(process.platform === "win32")("whose failure a command's end was", () => {
   it.each([
     ["wsl.exe's own end is the provider's, and the same command may work later", 2 ** 32 - 1, true],
@@ -100,7 +102,7 @@ describe.skipIf(process.platform === "win32")("whose failure a command's end was
     const { wsl, id, records } = oneRunning(0);
     const ledger = new FileLedger(records);
     await ledger.mark(id, "made");
-    const failure = await new WindowsExec(wsl, ledger).failure(id, code);
+    const failure = await new WindowsExec(wsl, ledger).failure(id, code, NO_LAUNCH);
     expect(failure?.retry).toBe(retry);
     expect(failure?.kind).toBe(retry && "provider");
   });

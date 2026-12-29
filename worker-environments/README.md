@@ -378,7 +378,7 @@ The numbered checks:
 10. Reach one of the orchestrator's services from inside.
 11. Find the environment by owner, then destroy it.
 
-The named checks hold the six rules, the exec face's promises, files over exec, the start of a stopped environment, and pause then resume.
+The named checks hold the six rules, the exec face's promises, files over exec, an image with a user of its own, and the start of a stopped environment.
 An optional capability is checked whenever a driver claims it, and reported as not claimed otherwise.
 
 ## The drivers in this folder
@@ -405,8 +405,15 @@ Other commands do too, unless the runtime gives root's files in a shared folder 
 They then run as the person's own user and group.
 The driver never starts, stops or configures the runtime, and removes no image, network or volume it did not make.
 
-It keeps one small folder for each id it has seen, under `WORKENV_DRIVER_STATE` or `~/.local/state/worker-environments`.
+It keeps one small folder for each id it has seen, in a folder of the runtime's name under `WORKENV_DRIVER_STATE`, or else under `~/.local/state/worker-environments`, and on Windows `%LOCALAPPDATA%\worker-environments`.
 That record is how a retired id stays retired, so every process that drives one runtime must share it.
+
+The Windows driver keeps more beside those, and nothing clears it:
+
+- `images` holds each part of an image it has downloaded.
+  It can be deleted while nothing is being created, and the next environment downloads what it needs again.
+- `disks`, for Hyper-V, holds one disk for each version of the system and of an image, which the machines made from it read.
+  It must not be deleted while a machine exists.
 
 It refuses to pass a variable whose name the runtime's own program reads, such as `PATH`, `HOME` or `DOCKER_HOST`.
 

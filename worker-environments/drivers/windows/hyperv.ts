@@ -15,7 +15,7 @@ import type {
 } from "../container/runtimes.ts";
 import { lastLine, output } from "../container/runtimes.ts";
 import { qcow2ToVhd, streamToVhd } from "./disk.ts";
-import type { WindowsRuntime } from "./exec.ts";
+import { NO_CONNECTION, type WindowsRuntime } from "./exec.ts";
 import { isoDisc } from "./iso.ts";
 import { foundIn, KeptFolders } from "./kept.ts";
 import { powershell } from "./powershell.ts";
@@ -26,6 +26,7 @@ import {
   guestScripts,
   imageRoot,
   NAME_SERVERS,
+  RUN,
   settingsOf,
   shell,
 } from "./root.ts";
@@ -51,8 +52,10 @@ const DISK_BYTES = 64 * 2 ** 30;
 const START_MS = 240_000;
 const REMOVE_SECONDS = 120;
 const SSH_PORT = 2222;
-/** ssh's word for a connection it has not. */
-const NO_CONNECTION = 255;
+/** How long a machine that Hyper-V says is running may leave ssh unanswered: one that turns itself off is off by then. */
+const ANSWER_MS = 30_000;
+/** Names the file by which a command's own end is told from a lost connection (guest/exec.pl). */
+const END = "WORKENV_V_END";
 
 /** Marks the driver's own machines, since names are not unique here. */
 const NOTE = "Made by the workenv driver";
@@ -69,6 +72,9 @@ $found = @(Look { $_.Name -eq $given.name -and $_.Notes -eq $given.note })`;
 
 /** The field of the failure that only a person can end, by letting this account use Hyper-V. */
 export const NEEDS_ACCESS = "access";
+
+/** The field of the failure of a computer without Git for Windows, or one installed without its own OpenSSH. */
+export const NEEDS_GIT = "git";
 
 /** `Get-VM` finds nothing for an account without the right to look, so the host is asked first. */
 const HOST = `if (!(Get-Command Get-VMHost -ErrorAction SilentlyContinue)) { '{"off":true}'; exit 0 }
@@ -119,7 +125,8 @@ export const shellWord = (word: string) =>
   `'${word.replaceAll("'", "'\\''").replace(/\\(?=\\)/g, "\\''")}'`;
 
 /**
- * Git for Windows' ssh, by the search path that leads to its git. Never
+ * Git for Windows' ssh, by the search path that leads to its git, where the
+ * program that makes its keys is beside it. Never
  * Windows' own: when input arrives just as a command ends, that one can wait
  * for good for a read that nothing will end (OpenSSH_for_Windows 9.5,
  * `syncio_close`).
@@ -134,8 +141,13 @@ export function gitSsh(
     .split(win32.delimiter)
     .filter((folder) => win32.isAbsolute(folder) && exists(win32.join(folder, "git.exe")))
     .flatMap((folder) => ["..", "..\\.."].map((up) => win32.join(folder, up, "usr\\bin\\ssh.exe")))
-    .find(exists);
+    .find((ssh) => exists(ssh) && exists(keygenBeside(ssh)));
 }
+
+export const keygenBeside = (ssh: string) => win32.join(win32.dirname(ssh), "ssh-keygen.exe");
+
+/** Git's programs take two backslashes on their command line for one. */
+const gitPath = (path: string) => path.replaceAll("\\", "/");
 
 /**
  * How a command starts in a machine: through ssh, over the socket Hyper-V has
@@ -150,7 +162,7 @@ export function sshLaunch(
 ): Launch {
   const options = {
     // Quoted by this ssh's own rules, since a mark in a folder's name would steer how it splits its command line.
-    IdentityFile: `"${key.replaceAll("\\", "/").replaceAll("%", "%%")}"`,
+    IdentityFile: `"${gitPath(key).replaceAll("%", "%%")}"`,
     BatchMode: "yes",
     ConnectTimeout: "10",
     IdentitiesOnly: "yes",
@@ -162,7 +174,7 @@ export function sshLaunch(
     // At its end Git's ssh tells this program to hang up. Were that a program of Windows, the hangup would
     // reach every program whose parent had its number before it, and all they started (the MSYS2 runtime's
     // `exit_process_tree`). So a shell that ignores it stands between.
-    ProxyCommand: `/usr/bin/sh -c 'trap "" HUP; "${windows.replaceAll("\\", "/")}/System32/hvc.exe" nc -t vsock ${vm} ${SSH_PORT}; :'`,
+    ProxyCommand: `/usr/bin/sh -c 'trap "" HUP; "${gitPath(windows)}/System32/hvc.exe" nc -t vsock ${vm} ${SSH_PORT}; :'`,
     SendEnv: "WORKENV_V_*",
   };
   return {
@@ -200,7 +212,12 @@ export class HyperV implements WindowsRuntime {
   #ssh(): string {
     const ssh = gitSsh(this.#env());
     if (ssh) return ssh;
-    throw providerFailed("Git for Windows is not installed, and Hyper-V needs its ssh", false);
+    throw new EnvironmentError({
+      kind: "provider",
+      field: NEEDS_GIT,
+      message: "Git for Windows with its own OpenSSH is not installed, and Hyper-V needs its ssh",
+      retry: false,
+    });
   }
 
   get #windows(): string {
@@ -295,9 +312,8 @@ export class HyperV implements WindowsRuntime {
     const at = (file: string) => this.#kept.at(name, join("disk", file));
     const make = async (): Promise<More> => {
       const key = at("key");
-      const keygen = `${this.#windows}\\System32\\OpenSSH\\ssh-keygen.exe`;
-      const words = ["-q", "-t", "ed25519", "-N", "", "-C", "workenv", "-f", key];
-      const made = await output(keygen, words, this.#env);
+      const words = ["-q", "-t", "ed25519", "-N", "", "-C", "workenv", "-f", gitPath(key)];
+      const made = await output(keygenBeside(this.#ssh()), words, this.#env);
       if (made.code !== 0) throw providerFailed(`ssh-keygen: ${lastLine(made.stderr)}`, true);
       const settings = settingsOf(container, image, "machine");
       await writeFile(
@@ -368,11 +384,22 @@ if ($vm) { $vm.State.ToString() }`;
       return undefined;
     }
     const startedAt = await this.#kept.startedAt(name);
-    const running =
-      startedAt !== undefined && (await this.#run(name, kept.more, "root", "exit 0")).code === 0;
+    const running = startedAt !== undefined && (await this.#answers(name, kept.more));
     // Someone can remove a machine with Hyper-V's own tools.
     if (!running && !(await this.#state(kept.more.vm))) return undefined;
     return foundIn(name, kept.labels, running, startedAt);
+  }
+
+  /** Whether its environment runs. A machine that runs and cannot be reached says nothing of it, so it is no stopped one. */
+  async #answers(name: string, more: More): Promise<boolean> {
+    const deadline = Date.now() + ANSWER_MS;
+    for (;;) {
+      const { code } = await this.#run(name, more, "root", "exit 0");
+      if (code !== NO_CONNECTION) return code === 0;
+      if ((await this.#state(more.vm)) !== "Running") return false;
+      if (Date.now() > deadline) return true;
+      await setTimeout(250);
+    }
   }
 
   async list(label: string, value: string): Promise<Found[]> {
@@ -411,12 +438,12 @@ if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue 
       await setTimeout(250);
     }
     if (more.network === "open") {
-      const { stdout } = await this.#outside(name, more, [
+      const { stdout } = await this.#reached(name, more, [
         "grep",
         "^nameserver",
         "/etc/resolv.conf",
       ]);
-      await this.#run(name, more, "root", NAME_SERVERS, [stdout.trim()]);
+      await this.run(name, NAME_SERVERS, [stdout.trim()], true);
     }
     await this.#kept.markStarted(name);
   }
@@ -442,6 +469,19 @@ if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue 
     return output(command, args, this.#env);
   }
 
+  /** The same, and fails when the command's end never came, which ssh tells with an exit code alone. */
+  async #reached(name: string, more: More, words: readonly string[]): Promise<Output> {
+    const launch = this.#launch(name, more, words, { [END]: randomUUID() });
+    const ran = await output(launch.command, launch.args, () => ({
+      ...this.#env(),
+      ...launch.env,
+    }));
+    if (ran.code === NO_CONNECTION && !(await this.endedItself(name, launch))) {
+      throw providerFailed(`ssh: ${lastLine(ran.stderr) || "the connection was lost"}`, true);
+    }
+    return ran;
+  }
+
   #run(
     name: string,
     more: More,
@@ -458,15 +498,23 @@ if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue 
     args: readonly string[] = [],
     asKeeper = false,
   ): Promise<Output> {
-    return this.#run(name, await this.#more(name), asKeeper ? "root" : "driver", script, args);
+    const { words } = guestCommand(asKeeper ? "root" : "driver", shell(script, args));
+    return this.#reached(name, await this.#more(name), words);
   }
 
   async opened(name: string): Promise<Launcher> {
     const more = await this.#more(name);
     return (command, values) => {
       const { words, given } = guestCommand("task", command, values);
-      return this.#launch(name, more, words, given);
+      return this.#launch(name, more, words, { ...given, [END]: randomUUID() });
     };
+  }
+
+  /** `rm` fails for a file that is not there. */
+  async endedItself(name: string, { env }: Launch): Promise<boolean> {
+    const mark = `${RUN}/end-${env[END]}`;
+    const { code } = await this.#outside(name, await this.#more(name), ["rm", mark]);
+    return code === 0;
   }
 
   remove(name: string): Promise<void> {

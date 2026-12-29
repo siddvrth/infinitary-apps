@@ -8,7 +8,7 @@ import {
   type WindowsRuntime,
 } from "@shared/runsIn";
 import type { Questions } from "../../../worker-environments/drivers/container/runtimes.ts";
-import { NEEDS_ACCESS } from "../../../worker-environments/drivers/windows/hyperv.ts";
+import { NEEDS_ACCESS, NEEDS_GIT } from "../../../worker-environments/drivers/windows/hyperv.ts";
 import { failureOf } from "../../../worker-environments/lib/protocol.ts";
 import { type SaidPart, saidPart } from "../../shared/i18n/said";
 import { SaidError } from "../../shared/i18n/saidError";
@@ -65,6 +65,7 @@ export const runtimeFactAmong =
 function unready(error: unknown): RuntimeFact["state"] {
   const { field, retry } = failureOf(error);
   if (field === NEEDS_ACCESS) return "needs-access";
+  if (field === NEEDS_GIT) return "needs-git";
   return retry === false ? "missing" : "stopped";
 }
 
@@ -73,15 +74,22 @@ function unready(error: unknown): RuntimeFact["state"] {
  * ready, each asking Windows for an administrator by itself. Windows names
  * the Hyper-V Administrators in its own language, so the group goes by its id.
  */
+// i18n-exempt: a command
+const JOINS_GROUP =
+  "Add-LocalGroupMember -SID S-1-5-32-578 -Member '$env:USERDOMAIN\\$env:USERNAME'";
+const asAdministrator = (command: string) =>
+  // i18n-exempt: a command
+  `Start-Process powershell -Verb RunAs -ArgumentList "-Command ${command}"`;
+// The account joins first, since the command that turns Hyper-V on ends by asking to restart.
 // i18n-exempt: commands, the same in every language
 const SETS_UP: Readonly<Record<WindowsRuntime, string>> = {
   wsl: "wsl --install --no-distribution; wsl --update",
-  hyperv:
+  hyperv: asAdministrator(
     // i18n-exempt: a command
-    "Start-Process powershell -Verb RunAs -ArgumentList '-Command Enable-WindowsOptionalFeature -Online -All -FeatureName Microsoft-Hyper-V'",
+    `${JOINS_GROUP}; Enable-WindowsOptionalFeature -Online -All -FeatureName Microsoft-Hyper-V`,
+  ),
 };
-// i18n-exempt: a command
-const GIVES_ACCESS = `Start-Process powershell -Verb RunAs -ArgumentList "-Command Add-LocalGroupMember -SID S-1-5-32-578 -Member '$env:USERDOMAIN\\$env:USERNAME'"`;
+const GIVES_ACCESS = asAdministrator(JOINS_GROUP);
 
 /**
  * Refuses a task a container cannot hold, before anything of it is made: a
@@ -145,7 +153,17 @@ export function runtimeRefusal(
       return there === null
         ? saidPart("crewmateContainerNeedsAccessHere", { runtime, command: GIVES_ACCESS })
         : saidPart("crewmateContainerNeedsAccess", { computer, runtime, command: GIVES_ACCESS });
+    case "needs-git":
+      return there === null
+        ? saidPart("crewmateContainerNeedsGitHere", { runtime })
+        : saidPart("crewmateContainerNeedsGit", { computer, runtime });
     case "stopped":
+      // Neither of Windows' own is an app that a person starts.
+      if (isWindowsRuntime(name)) {
+        return there === null
+          ? saidPart("crewmateContainerNoAnswerHere", { runtime })
+          : saidPart("crewmateContainerNoAnswer", { computer, runtime });
+      }
       return there === null
         ? saidPart("crewmateContainerStoppedHere", { runtime })
         : saidPart("crewmateContainerStopped", { computer, runtime });

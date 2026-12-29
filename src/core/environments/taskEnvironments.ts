@@ -21,7 +21,7 @@ import type { LeftoverSweep } from "../tasks/leftoverPrograms";
 import { enterInside, forgetInside, type InsideCopy } from "../workspace/insideCopy";
 import { syncTaskClone, withCloneTurn } from "../workspace/taskClone";
 import { pathExists } from "../workspace/worktreeLink";
-import { containerHost, enterText } from "./containerDriver";
+import { containerHost, enterText, holdsAny } from "./containerDriver";
 import { type ContainerRoom, holdRoom } from "./containerRoom";
 import { dialInside } from "./dialInside";
 import type { DriverHost, HostSpec } from "./driverHost";
@@ -551,7 +551,8 @@ export class TaskEnvironments {
    * before, so a task that opens meanwhile keeps its own. A runtime no task
    * here has used is not asked: Podman's first answer makes a store of its own
    * in the person's home folder. Answers with the runtimes that did not say
-   * what they hold; one no longer installed holds nothing.
+   * what they hold. A container app no longer installed holds nothing, but an
+   * environment of WSL or Hyper-V stays when Windows no longer lets the app at it.
    */
   async sweep(isOpen: (taskId: string) => boolean): Promise<ContainerRuntime[]> {
     const unanswered: ContainerRuntime[] = [];
@@ -562,8 +563,14 @@ export class TaskEnvironments {
       asked.add(command);
       if (!(await pathExists(join(this.#options.stateDir, command)))) continue;
       const { state } = await this.fact(runtime);
-      if (state === "stopped") unanswered.push(runtime);
-      if (state !== "ready") continue;
+      if (state !== "ready") {
+        const { stateDir } = this.#options;
+        const left = isWindowsRuntime(runtime)
+          ? await holdsAny({ runtime, stateDir })
+          : state === "stopped";
+        if (left) unanswered.push(runtime);
+        continue;
+      }
       const host = this.#host(runtime);
       for (const { id } of await host.list()) {
         const taskId = id.slice(0, id.lastIndexOf("-"));
