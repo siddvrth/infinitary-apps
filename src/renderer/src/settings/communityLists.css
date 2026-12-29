@@ -472,6 +472,11 @@
   transform: rotate(90deg);
 }
 
+/* Right to left the closed chevron is mirrored, so it turns the other way to point down. */
+.fm-copy-open[aria-expanded="true"] .fm-shared-chevron:dir(rtl) {
+  transform: rotate(-90deg) scaleX(-1);
+}
+
 .fm-copy-told {
   display: flex;
   flex-direction: column;

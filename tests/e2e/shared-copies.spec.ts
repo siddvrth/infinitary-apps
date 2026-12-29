@@ -26,6 +26,7 @@ import { pressKey, runFromSearch } from "./windowKeys";
 
 const HOME = `${STUB_LOGIN}/tokyo-clock`;
 const REPORT = "The clock shows seconds beside the minutes.";
+const FIX = "Fix the summer hour";
 const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
 
 let launched: LaunchedApp | undefined;
@@ -42,17 +43,10 @@ const row = (page: Page) => page.locator('[data-setting="community-mine-panel-to
 const line = (page: Page) => row(page).locator("[data-mine-stands]");
 const tab = (page: Page, id: string) => page.locator(`[data-community-tab="${id}"]`);
 /** Commits the workspace as the app does at a turn's end, with the turn's report as the message. */
-const commitTurn = (workspace: string, message: string) =>
-  execFileSync("git", [
-    "-C",
-    workspace,
-    ...APP_GIT_IDENTITY,
-    "commit",
-    "--quiet",
-    "--all",
-    "-m",
-    message,
-  ]);
+const commitTurn = (workspace: string, message: string) => {
+  execFileSync("git", ["-C", workspace, "add", "--all"]);
+  execFileSync("git", ["-C", workspace, ...APP_GIT_IDENTITY, "commit", "--quiet", "-m", message]);
+};
 /** Opening Mine is what asks GitHub again. */
 async function openMine(page: Page) {
   await tab(page, "added").click();
@@ -144,7 +138,7 @@ test("Mine says which copy of a shared panel is ahead, and what changed in words
   });
 
   await test.step("a change on GitHub opens in its commit's words, there and on the item's page", async () => {
-    hub.commit(HOME, "main", { "panel.tsx": `${panel}\n// Fixed.\n` }, "Fix the summer hour");
+    hub.commit(HOME, "main", { "panel.tsx": `${panel}\n// Fixed.\n` }, FIX);
     hub.proposals.push({ repository: HOME, number: 7, files: ["panel.tsx"] });
     await openMine(page);
     await expect(line(page)).toHaveText(m.communityCopyTheirs(version), { timeout: 30_000 });
@@ -162,9 +156,7 @@ test("Mine says which copy of a shared panel is ahead, and what changed in words
       }),
       "Enter",
     );
-    await expect(row(page).locator('[data-copy-side="theirs"]')).toContainText(
-      "Fix the summer hour",
-    );
+    await expect(row(page).locator('[data-copy-side="theirs"]')).toContainText(FIX);
     if (evidence) await regionShot(row(page), join(evidence, "copies-theirs.png"));
 
     await pressKey(row(page).getByRole("button", { name: "Tokyo", exact: true }), "Enter");

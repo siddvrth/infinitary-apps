@@ -152,6 +152,10 @@ export const WALKS: Record<string, { walks: string[]; reason: string }> = {
       reason:
         "the usage totals' per-task cost order sorts matching daily aggregates before the page limit, one row per day, task and model (usageDays.ts)",
     },
+  "SELECT * FROM shared_copies ORDER BY listing_id": {
+    walks: ["SCAN shared_copies"],
+    reason: "one row per panel or runbook the person shared, read when Mine is drawn",
+  },
   "SELECT DISTINCT extension_id FROM plugin_kv ORDER BY extension_id": {
     walks: ["SCAN plugin_kv USING COVERING INDEX sqlite_autoindex_plugin_kv_1"],
     reason: "one row per key a personal panel saves, read when the panels' data is listed",

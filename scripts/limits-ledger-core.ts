@@ -1117,6 +1117,11 @@ export const CORE_LIMITS: Record<string, Record<string, LimitEntry>> = {
       "the kept checkout is retired; the next new copy of that project checks it out again",
     ),
   },
+  "src/core/listings/ownCopy.ts": {
+    CHANGE_WORDS_MAX: physical(
+      "a line of what changed keeps the first 240 characters of a task's headline or a commit's first line; the task or the commit the line opens holds the whole",
+    ),
+  },
   "src/core/listings/shareGitHub.ts": {
     PAGES_MAX: physical(
       "GitHub holds at most 2,500 comments on a pull request, and the only other list read is one listing branch's own pull requests; a list past 5,000 entries is read no further",

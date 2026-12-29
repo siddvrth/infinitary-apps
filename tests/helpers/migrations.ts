@@ -156,8 +156,10 @@ export const MIGRATION_71_TABLE =
 export const TASK_REFERENCES_TABLE =
   "CREATE TABLE task_references (task_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, target_id TEXT, actor TEXT, recorded_at INTEGER, PRIMARY KEY (task_id, kind));";
 /** A rule's notes (docs/automation.md, "A rule's notes"), undone: its one table. */
-/** The switch Preview in posts and chats (docs/saved-data/card-link-preview.md; the newest table), undone: its one table. */
-const REVERSE_CARD_LINK_PREVIEW = "DROP TABLE IF EXISTS card_link_preview_switch;\n";
+/** The links to shared copies (docs/saved-data/shared-copies.md; the newest table), undone: its one table, with its index. */
+const REVERSE_SHARED_COPIES = "DROP TABLE IF EXISTS shared_copies;\n";
+/** The switch Preview in posts and chats (docs/saved-data/card-link-preview.md), undone with the newer table: its one table. */
+const REVERSE_CARD_LINK_PREVIEW = `${REVERSE_SHARED_COPIES}DROP TABLE IF EXISTS card_link_preview_switch;\n`;
 /** What came in from shared cards' links (docs/saved-data-compatibility.md, "Card links"), undone with the newer table: its three tables, with their indexes. */
 const REVERSE_CARD_LINK_INPUT = `${REVERSE_CARD_LINK_PREVIEW}DROP TABLE IF EXISTS card_link_notes;\nDROP TABLE IF EXISTS card_link_votes;\nDROP TABLE IF EXISTS card_link_shared;\n`;
 /** Cards shared as links (docs/saved-data-compatibility.md, "Card links"), undone with the newer tables: both tables, with the index. */

@@ -348,6 +348,7 @@ async function draftLinked(
       refusals: held.map(({ change, files }) => ({
         // i18n-exempt: served to the crewmate as the share command's refusal
         why: `The captain keeps this change to themself, and the draft holds it: ${keptWords(change)}`,
+        // i18n-exempt: served to the crewmate as the share command's refusal
         fix: `Leave its lines out of your copy of ${files.join(", ")}. Only when the captain says in their own words that it may go out, draft with --share-kept.`,
       })),
     };

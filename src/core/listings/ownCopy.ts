@@ -14,8 +14,8 @@ import { blobOf } from "./shareTree";
  * one git tree, so what is on disk and what an old commit held compare alike.
  */
 
-/** A task's report may run to pages; its headline is what a line has room for. */
-const WORDS_MAX = 240;
+/** A report may run to pages and a commit message is anyone's text, so a line takes no more of either than this. */
+export const CHANGE_WORDS_MAX = 240;
 
 /** An item's folder below the workspace, as git names it. */
 export type ItemPlace = { workspaceDir: string; path: string; kind: ShareItem["kind"] };
@@ -155,7 +155,7 @@ export function reportWords(message: string): string {
   const [subject = "", ...rest] = message.trim().split("\n");
   const body = rest.join("\n").trim();
   const report = subject.endsWith("...") && body ? body : message.trim();
-  return cutText(reportSummary(report) || report, WORDS_MAX);
+  return cutText(reportSummary(report) || report, CHANGE_WORDS_MAX);
 }
 
 async function stampAt(

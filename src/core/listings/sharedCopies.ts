@@ -45,8 +45,6 @@ import type { SharedCommit, ShareGitHub } from "./shareGitHub";
  */
 
 const COPY_READ_EVERY_MS = 24 * 60 * 60 * 1000;
-/** Commit messages are other people's words, so a line takes no more of one than this. */
-const MESSAGE_MAX = 240;
 /** Proposed changes whose files are asked for, in a repository that holds more than this item. */
 const PULLS_READ = 20;
 
@@ -521,7 +519,7 @@ async function commitsTold(
   const told = gained.filter(({ sha }) => !here || here.has(sha));
   const own = told.filter(({ joins }) => !joins);
   const tell = ({ message, at, author, url }: SharedCommit): CopyChange => ({
-    words: cutText(message.trim().split("\n")[0] ?? "", MESSAGE_MAX),
+    words: cutText(message.trim().split("\n")[0] ?? "", CHANGE_WORDS_MAX),
     at,
     ...(author ? { by: author } : {}),
     ...(url ? { url } : {}),
