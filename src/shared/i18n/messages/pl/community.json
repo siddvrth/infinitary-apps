@@ -50,7 +50,7 @@
   "communityCopyNotSaved": "Nie udało się tego zapisać. Spróbuj ponownie.",
   "communityCopyOnGitHub": "Na GitHubie",
   "communityCopyOnGitHubNamed": "Na GitHubie: {words}",
-  "communityCopyOwnUnread": "Nie udało się porównać Twojej kopii, więc mogła się zmienić.",
+  "communityCopyOwnUnread": "Nie udało się porównać twojej kopii, więc mogła się zmienić.",
   "communityCopyProposed": {
     "plural": "count",
     "one": "{count} proponowana zmiana czeka na GitHubie",
