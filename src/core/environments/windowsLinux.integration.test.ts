@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import {
   copyFileSync,
   existsSync,
@@ -12,11 +13,12 @@ import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import type { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
+import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { awkwardWord } from "../../../tests/helpers/awkwardWords";
 import { mulberry32 } from "../../../tests/helpers/generatedCalls";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { gitSsh, sshLaunch } from "../../../worker-environments/drivers/windows/hyperv.ts";
+import { gitSsh, HyperV, sshLaunch } from "../../../worker-environments/drivers/windows/hyperv.ts";
 import { CONTAINER_RUNTIMES, isWindowsRuntime } from "../../shared/runsIn";
 import { configureGitRoute, hostEnv } from "../hostEnv";
 import { containedFile } from "../pi/cardImages";
@@ -26,6 +28,7 @@ import { git } from "../workspace/git";
 import { configureInsideCopies } from "../workspace/insideCopy";
 import { makeTaskClone, syncTaskClone } from "../workspace/taskClone";
 import { insidePath } from "./insidePaths";
+import { DEFAULT_IMAGE } from "./projectBase";
 import { type InsideTask, TaskEnvironments } from "./taskEnvironments";
 
 /**
@@ -312,4 +315,48 @@ setTimeout(() => process.exit(), 4000);\n`,
       } catch {}
     }
   },
+);
+
+// Bug: a power cut as a new machine lays its files left a Linux that never answered again.
+it.skipIf(process.platform !== "win32" || RUNTIME !== "hyperv")(
+  "starts a Hyper-V machine whose first boot was cut off",
+  async () => {
+    const state = join(process.env.WORKENV_DRIVER_STATE as string, "hyperv");
+    const guest = pathToFileURL(resolve("worker-environments/drivers/windows/guest"));
+    const runtime = new HyperV(state, new URL(`${guest}/`), hostEnv);
+    const name = `workenv-${randomUUID().replaceAll("-", "")}`;
+    await runtime.create({
+      name,
+      image: DEFAULT_IMAGE,
+      arch: process.arch === "arm64" ? "arm64" : "amd64",
+      cpus: 1,
+      memoryMiB: 1024,
+      network: "none",
+      mounts: [],
+      env: {},
+      labels: {},
+      script: "while :; do sleep 60; done",
+      args: [],
+    });
+    try {
+      const { vm } = JSON.parse(readFileSync(join(state, name, "kept.json"), "utf8")).more;
+      const key = join(state, name, "disk", "key");
+      const at = { ssh: gitSsh(hostEnv()) as string, vm, key };
+      const looks = sshLaunch(at, hostEnv().SystemRoot as string, ["ls", "-d", "/env"]);
+      const started = runtime.start(name);
+      const laying = () =>
+        new Promise<boolean>((said) => {
+          const look = spawn(looks.command, looks.args, { env: hostEnv(), stdio: "ignore" });
+          look.once("close", (code) => said(code === 0));
+        });
+      await vi.waitUntil(laying, { timeout: 120_000, interval: 200 });
+      const cut = `Stop-VM -VM (Get-VM -Id ${vm}) -TurnOff -Force`;
+      execFileSync("powershell.exe", ["-NoProfile", "-Command", cut], { env: hostEnv() });
+      await started;
+      expect((await runtime.run(name, "node -p 1+1")).stdout.trim()).toBe("2");
+    } finally {
+      await runtime.remove(name);
+    }
+  },
+  OPEN_MS,
 );

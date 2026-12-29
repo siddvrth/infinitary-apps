@@ -413,17 +413,35 @@ if ($vm) { $vm.State.ToString() }`;
     return kept.more;
   }
 
-  /** One that is just turning itself off is on again once it did. */
-  async #turnOn(vm: string): Promise<void> {
+  /**
+   * One that is just turning itself off is on again once it did. A first boot
+   * that was cut off leaves its files half written, and no work, so the next
+   * one has a new disk. Its file has a new name too: Hyper-V lets a machine at
+   * a disk's file as it is given that one, not by its name.
+   */
+  #turnOn(name: string, vm: string): Promise<string> {
     const script = `$vm = Get-VM -Id $given.vm
 if ($vm.State -eq 'Stopping') { for ($i = 0; $i -lt 100 -and $vm.State -ne 'Off'; $i++) { Start-Sleep -Milliseconds 200; $vm = Get-VM -Id $given.vm } }
+if ($vm.State -eq 'Off' -and !(Test-Path -LiteralPath $given.started)) {
+  $drive = Get-VMHardDiskDrive -VM $vm -ControllerNumber 0 -ControllerLocation 0
+  $old = Get-VHD -Path $drive.Path
+  New-VHD -Path $given.anew -ParentPath $old.ParentPath -Differencing -SizeBytes $old.Size | Out-Null
+  Set-VMHardDiskDrive -VMHardDiskDrive $drive -Path $given.anew
+  Remove-Item -LiteralPath $old.Path -ErrorAction SilentlyContinue
+}
 if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue }`;
-    await this.#ask(script, { vm });
+    const given = {
+      vm,
+      started: this.#kept.at(name, "started"),
+      anew: this.#kept.at(name, join("disk", `system-${randomUUID()}.vhdx`)),
+    };
+    // Alone, so that nobody else has turned it on between the look and the new disk.
+    return this.#kept.alone(name, () => this.#ask(script, given));
   }
 
   async start(name: string): Promise<void> {
     const more = await this.#more(name);
-    await this.#turnOn(more.vm);
+    await this.#turnOn(name, more.vm);
     const deadline = Date.now() + START_MS;
     for (let look = 1; ; look++) {
       const { code, stderr } = await this.#run(name, more, "root", "exit 0");
@@ -433,7 +451,7 @@ if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue 
         throw providerFailed(`the start: ${lastLine(stderr) || "it never answered"}`, true);
       }
       // It can have been on its way off, with its last environment, as it was turned on.
-      if (look % 10 === 0) await this.#turnOn(more.vm);
+      if (look % 10 === 0) await this.#turnOn(name, more.vm);
       await setTimeout(250);
     }
     if (more.network === "open") {

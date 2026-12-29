@@ -61,7 +61,7 @@ export class KeptFolders<More> {
   }
 
   /** One caller at a time, in this process or another. After `waitMs` it gives up, and `work` is not begun. */
-  async #alone<T>(name: string, work: () => Promise<T>): Promise<T> {
+  async alone<T>(name: string, work: () => Promise<T>): Promise<T> {
     const at = lockAt(this.at(name, "lock"));
     const deadline = Date.now() + this.#waitMs;
     for (;;) {
@@ -88,7 +88,7 @@ export class KeptFolders<More> {
     clear: () => Promise<void>,
   ): Promise<void> {
     await mkdir(this.at(name, "disk"), { recursive: true });
-    await this.#alone(name, async () => {
+    await this.alone(name, async () => {
       if (await this.read(name)) throw providerFailed("another process made it first", true);
       const begun = this.at(name, "begun");
       if (await stat(begun).catch(() => undefined)) await clear();
@@ -121,7 +121,7 @@ export class KeptFolders<More> {
   }
 
   remove(name: string, clear: () => Promise<void>): Promise<void> {
-    return this.#alone(name, async () => {
+    return this.alone(name, async () => {
       if (await this.read(name)) await this.#clear(name, clear);
     });
   }
@@ -160,8 +160,9 @@ export class KeptFolders<More> {
     return started?.mtime.toISOString();
   }
 
+  /** It outlasts a power cut that what runs from here on outlasts, since one never started is made anew. */
   async markStarted(name: string): Promise<void> {
-    await writeFile(this.at(name, "started"), "");
+    await writeFile(this.at(name, "started"), "", { flush: true });
   }
 }
 
