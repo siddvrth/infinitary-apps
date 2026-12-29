@@ -5,7 +5,7 @@ import { Duplex } from "node:stream";
 import {
   CONTAINER_RUNTIMES,
   type ContainerRuntime,
-  isGuest,
+  isWindowsRuntime,
   RUNTIME_NAMES,
   type RuntimeFact,
 } from "@shared/runsIn";
