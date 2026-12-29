@@ -19,6 +19,7 @@ import { awkwardWord } from "../../../tests/helpers/awkwardWords";
 import { mulberry32 } from "../../../tests/helpers/generatedCalls";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { gitSsh, HyperV, sshLaunch } from "../../../worker-environments/drivers/windows/hyperv.ts";
+import { WINDOWS_RUNTIMES } from "../../../worker-environments/drivers/windows/runtimes.ts";
 import { CONTAINER_RUNTIMES, isWindowsRuntime } from "../../shared/runsIn";
 import { configureGitRoute, hostEnv } from "../hostEnv";
 import { containedFile } from "../pi/cardImages";
@@ -310,6 +311,45 @@ echo "$seen"`;
   });
 });
 
+const GUEST = new URL(`${pathToFileURL(resolve("worker-environments/drivers/windows/guest"))}/`);
+
+const newContainer = (script: string) => ({
+  name: `workenv-${randomUUID().replaceAll("-", "")}`,
+  image: DEFAULT_IMAGE,
+  arch: process.arch === "arm64" ? ("arm64" as const) : ("amd64" as const),
+  cpus: 1,
+  memoryMiB: 1024,
+  network: "none" as const,
+  mounts: [],
+  env: {},
+  labels: {},
+  script,
+  args: [],
+});
+
+// The release note's "your crew's commands reach none of your PC's files": WSL serves them all on a
+// socket of Hyper-V's own kind. `refusedCalls.integration.test.ts` names every call that opens one.
+it.skipIf(process.platform !== "win32" || !RUNTIME)(
+  "refuses the environment's first process and a command a socket to Windows",
+  async () => {
+    const name = RUNTIME as "wsl" | "hyperv";
+    const state = join(process.env.WORKENV_DRIVER_STATE as string, name);
+    const runtime = WINDOWS_RUNTIMES[name](state, hostEnv, GUEST);
+    // EPERM twice: for a socket of kind 40, and for io_uring, through which one opens unseen.
+    const asks = `perl -MSocket -e 'print socket(my $s, 40, SOCK_STREAM, 0) ? 0 : $! + 0, " ", syscall(425, 1, 0) < 0 ? $! + 0 : 0, "\\n"'`;
+    const made = newContainer(`${asks} >/new; mv /new /said; while :; do sleep 60; done`);
+    await runtime.create(made);
+    try {
+      await runtime.start(made.name);
+      const both = `until [ -e /said ]; do sleep 0.1; done; cat /said; ${asks}`;
+      expect((await runtime.run(made.name, both)).stdout).toBe("1 1\n1 1\n");
+    } finally {
+      await runtime.remove(made.name);
+    }
+  },
+  OPEN_MS,
+);
+
 // Bug: as Git's ssh ended, it told its way there to hang up, and that ended every program whose
 // parent once had the same number. The number is not ours to choose, so a child stands for them here.
 it.skipIf(process.platform !== "win32" || RUNTIME !== "hyperv")(
@@ -350,22 +390,10 @@ it.skipIf(process.platform !== "win32" || RUNTIME !== "hyperv")(
   "starts a Hyper-V machine whose first boot was cut off",
   async () => {
     const state = join(process.env.WORKENV_DRIVER_STATE as string, "hyperv");
-    const guest = pathToFileURL(resolve("worker-environments/drivers/windows/guest"));
-    const runtime = new HyperV(state, new URL(`${guest}/`), hostEnv);
-    const name = `workenv-${randomUUID().replaceAll("-", "")}`;
-    await runtime.create({
-      name,
-      image: DEFAULT_IMAGE,
-      arch: process.arch === "arm64" ? "arm64" : "amd64",
-      cpus: 1,
-      memoryMiB: 1024,
-      network: "none",
-      mounts: [],
-      env: {},
-      labels: {},
-      script: "while :; do sleep 60; done",
-      args: [],
-    });
+    const runtime = new HyperV(state, GUEST, hostEnv);
+    const made = newContainer("while :; do sleep 60; done");
+    const { name } = made;
+    await runtime.create(made);
     try {
       const { vm } = JSON.parse(readFileSync(join(state, name, "kept.json"), "utf8")).more;
       const key = join(state, name, "disk", "key");

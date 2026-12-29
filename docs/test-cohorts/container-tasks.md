@@ -18,6 +18,9 @@ It starts the container driver's exec script over a stand-in runtime, about 15 s
 `tests/worker-environments/launchWords.integration.test.ts` has a budget of 60 s.
 It gives 60 command lines to a real shell, 40 addresses to real git and 20 commands to the script that stands in for bash, about 160 short programs in all.
 
+`tests/worker-environments/refusedCalls.integration.test.ts` keeps the runner's 5 s.
+It makes 11 calls on Linux, each from a short program of its own.
+
 `tests/worker-environments/wslBusy.integration.test.ts` has a budget of 30 s.
 It runs the WSL runtime over a stand-in `wsl.exe` that is a shell script, about 40 short programs in all.
 

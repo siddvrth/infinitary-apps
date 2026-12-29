@@ -8,7 +8,7 @@ log=/run/workenv.log
 here=/workenv
 umask 077
 mkdir -p "$here"
-cp "$disc/start.pl" "$disc/exec.pl" "$disc/settings" "$disc/authorized_keys" "$here/"
+cp "$disc/start.pl" "$disc/exec.pl" "$disc/refuse.pl" "$disc/settings" "$disc/authorized_keys" "$here/"
 
 # A root whose password is locked is let in by no key either.
 usermod -p '*' -s /bin/sh root

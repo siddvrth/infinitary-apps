@@ -14,6 +14,7 @@ no warnings 'exec';
 use Fcntl qw(:flock);
 use POSIX ();
 use Socket;
+require(__FILE__ =~ s{[^/]+$}{refuse.pl}r);
 
 my ($file) = @ARGV;
 $| = 1;
@@ -211,6 +212,7 @@ sub first {
   syscall($call{setgroups}, 0, $none) == 0 or $stop->('its groups');
   POSIX::setgid(0) // $stop->('its group');
   POSIX::setuid(0) // $stop->('its user');
+  refuse_calls() or $stop->('its refused calls');
   syscall($call{prctl}, PR_SET_PDEATHSIG, KILL, 0, 0, 0);
   POSIX::setsid();
   %ENV = (PATH => '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', HOME => '/root');

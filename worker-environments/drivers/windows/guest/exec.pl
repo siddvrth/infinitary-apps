@@ -12,6 +12,7 @@ use warnings;
 use Errno ();
 use Fcntl qw(:flock);
 use POSIX ();
+require(__FILE__ =~ s{[^/]+$}{refuse.pl}r);
 
 my ($file, $for, @words) = @ARGV;
 my @names = splice(@words, 0, shift @words);
@@ -124,6 +125,7 @@ if (!$child) {
   flock($starting, LOCK_UN);
   close($starting);
   syscall($call{setns}, fileno($users), CLONE_NEWUSER) == 0 or POSIX::_exit(125);
+  refuse_calls() or POSIX::_exit(125);
   become();
   %ENV = (PATH => '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', HOME => home());
   for my $one (@image_env) {

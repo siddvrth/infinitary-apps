@@ -87,7 +87,10 @@ it downloads the image from its registry (`registry.ts`), checks each part by it
   A network that hands out no address holds a start up for 30 seconds, and the environment then starts without one.
 
 `guest/exec.pl` runs each command, in both.
-It joins the environment as the outer Linux's root, so no program inside can look into it or take it over before the command itself runs.
+It is the outer Linux's root until the command itself runs, so it first closes itself (`PR_SET_DUMPABLE`): no program inside can look into it or take it over.
+`guest/refuse.pl` keeps the environment's programs from Hyper-V's own sockets (`AF_VSOCK`), which no namespace covers and behind which WSL serves every drive of the PC.
+It refuses io_uring too, through which a program could open one unseen.
+A 32-bit Intel program that opens its sockets through the older `socketcall` opens none of any kind, since a filter cannot tell which kind it asks for.
 Windows ends a program with no word to it, so what is inside notices that its stream is gone and ends the command itself.
 A command has a session of its own inside, since WSL ends the rest of a session with its first process.
 The lease of an environment starts when it is ready, and one that nobody finished getting ready ends by itself.

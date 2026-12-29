@@ -8,7 +8,7 @@ import { contentPadding, entryHeader, ownEntry } from "./tar.ts";
 export const OURS = "/workenv";
 export const SETTINGS = `${OURS}/settings`;
 export const IMAGE_FOLDER = "/env";
-/** Where the two scripts keep what holds only while the environment runs. */
+/** Where the scripts keep what holds only while the environment runs. */
 export const RUN = "/run/workenv";
 /** Perl warns of a language the Linux has not, among the command's own errors. */
 const PERL = ["/usr/bin/env", "LC_ALL=C", "/usr/bin/perl"];
@@ -81,10 +81,10 @@ export function settingsOf(
 
 export type OwnFile = { path: string; text: Buffer | string; mode: number };
 
-/** The two scripts that run on the trusted side inside. */
+/** The scripts that run on the trusted side inside. */
 export async function guestScripts(guest: URL): Promise<OwnFile[]> {
   return Promise.all(
-    ["start.pl", "exec.pl"].map(async (file) => ({
+    ["start.pl", "exec.pl", "refuse.pl"].map(async (file) => ({
       path: `${OURS}/${file}`,
       text: await readFile(new URL(file, guest)),
       mode: 0o600,
