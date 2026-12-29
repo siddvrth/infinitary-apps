@@ -11,6 +11,7 @@ import type {
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { useShellStore } from "../../src/renderer/src/app/store";
+import { showCommunityTab } from "../../src/renderer/src/settings/communityTabs";
 import { type FakeBridge, fakeBridge } from "./bridge";
 import { button, gone, shown } from "./devicesTab";
 import { freshHome } from "./freshHome";
@@ -112,6 +113,8 @@ beforeEach(async () => {
   opened = [];
   useShellStore.getState().setView("home");
   await gone("[data-community]");
+  // Were Mine still the chosen tab, StrictMode would run its opening twice as Community mounts.
+  showCommunityTab("find");
 });
 const copies = () => bridge.requests("inf:settings:listings:copies");
 async function openMine(view: () => CopiesView) {
