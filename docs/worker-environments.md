@@ -78,6 +78,7 @@ it downloads the image from its registry (`registry.ts`), checks each part by it
   A list that failed is asked again, and whether an environment is still there is told by its own disk file.
 - **Hyper-V** gives each a virtual machine of its own (`hyperv.ts`), with Debian's cloud image as its system, pinned by its digest, and the same `start.pl` inside it.
   The driver reaches a machine over the socket Hyper-V has between Windows and each machine, so one with no network has a way in and no other computer has.
+  A machine that never got through its first start holds no work, and its files may be half written, so its next start gives it a new system disk.
   It does so with the `ssh.exe` of Git for Windows, never Windows' own:
   that one (9.5) can wait for good after a command's end, when input for the command arrives at that moment.
   Git's ssh hangs up its way there as it ends, which on Windows can end programs that have nothing to do with it, so a shell that ignores the hangup stands between.
