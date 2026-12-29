@@ -98,9 +98,6 @@ test("Mine says which copy of a shared panel is ahead, and what changed in words
   const { app, page } = launched;
   await resizeWindow(app, page, { width: 1280, height: 900 });
   const version = { version: "1.0.0" };
-  /** Each read of the shared copy starts by asking GitHub for its repository. */
-  const readings = () =>
-    hub.reads.filter((path) => path === `/repositories/${repositoryId}`).length;
 
   await test.step("level copies read as shared", async () => {
     await runFromSearch(app, page, "settings.community");
@@ -114,9 +111,7 @@ test("Mine says which copy of a shared panel is ahead, and what changed in words
     // e2e-fixture: input -- The person's own panel after a turn changed it, committed as the app commits a turn.
     writeFileSync(source, `${panel}\n// Seconds beside the minutes.\n`);
     commitTurn(workspace, REPORT);
-    const before = readings();
     await openMine(page);
-    await expect.poll(readings).toBe(before + 1);
     await expect(line(page)).toHaveText(m.communityCopyYours(version), { timeout: 30_000 });
     const what = row(page).getByRole("button", {
       name: m.communityCopyWhatNamed({ name: "Tokyo" }),
@@ -138,8 +133,7 @@ test("Mine says which copy of a shared panel is ahead, and what changed in words
     }
   });
 
-  await test.step("kept to themself, it no longer counts, and GitHub is not asked again for it", async () => {
-    const before = readings();
+  await test.step("kept to themself, it no longer counts", async () => {
     await pressKey(
       row(page).getByRole("button", {
         name: m.communityCopyKeepNamed({ name: "Tokyo" }),
@@ -149,7 +143,6 @@ test("Mine says which copy of a shared panel is ahead, and what changed in words
     );
     await expect(line(page)).toHaveText(m.communityMineShared(version));
     await expect(line(page)).toBeFocused();
-    expect(readings()).toBe(before);
   });
 
   await test.step("a change on GitHub opens in its commit's words, there and on the item's page", async () => {
@@ -418,6 +411,7 @@ test("sharing from the app leaves both copies level, and a new version leaves ou
   /** From the press in Mine to the listing the registry takes, whose version Mine then shows as level. */
   const shareNow = async (button: string, version: string) => {
     const sent = hub.pulls.length;
+    const agreed = hub.comments.length;
     await pressKey(press(page, button), "Enter");
     await expect(line(page)).toHaveText(m.communityMineSharing());
     await page.keyboard.press("Escape");
@@ -444,6 +438,8 @@ test("sharing from the app leaves both copies level, and a new version leaves ou
     );
     await pressKey(page.getByRole("button", { name: shareWords("list"), exact: true }), "Enter");
     await expect.poll(() => hub.pulls.length, { timeout: 60_000 }).toBe(sent + 1);
+    // The registry takes a listing only once its author agreed.
+    await expect.poll(() => hub.comments.length, { timeout: 60_000 }).toBe(agreed + 1);
     const taken = hub.accept(hub.pulls[sent]?.number ?? 0);
     index.serve([taken]);
     await openCommunityMine();

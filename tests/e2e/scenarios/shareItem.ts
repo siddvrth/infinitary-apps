@@ -1,4 +1,5 @@
 import { WRITE_ANSWERED_LEAD } from "../../../src/core/orchestrator/deliveryWakes";
+import { FINISHED_REPORT_WORDS } from "../../../src/core/orchestrator/reportWakes";
 import { SHARE_COMMAND } from "../../../src/shared/listingShare";
 import type { ScriptedCall } from "../../helpers/scriptedCalls";
 import { shellAnswers } from "../browserScript";
@@ -65,9 +66,22 @@ const report = (text: string, more: Record<string, unknown> = {}) =>
 const share =
   (tellsLive: boolean): Scenario =>
   () =>
-  ({ body, isFirstmate, wantsStream }) => {
+  ({ body, isFirstmate, wantsStream, latestUserTail, hasToolResults }) => {
     if (!wantsStream) return undefined;
     if (isFirstmate) {
+      // The crewmate's folder holds the copied item, so the close names where that work went.
+      const live = /reported on task ([\w-]+)/.exec(latestUserTail)?.[1];
+      if (!tellsLive && live && !hasToolResults && latestUserTail.includes(FINISHED_REPORT_WORDS))
+        return call({
+          name: "settle_task",
+          args: {
+            task_id: live,
+            mode: "done",
+            why: "released",
+            evidence: "The share command answered listed for it.",
+            closing_sentence: "Tokyo is live.",
+          },
+        });
       const { user, results } = sinceLastUser(body);
       if (!user.includes(SHARE_ASKED)) return undefined;
       if (results.length === 0)

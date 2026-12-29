@@ -258,13 +258,13 @@ describe("what moves the link", () => {
       const more = facts(commit);
       return { ...more, listing: { ...more.listing, id: "tokyo-time" } } as ShareAskFacts;
     };
-    sharedBefore("turned-down", now - DAY);
+    sharedBefore("turned-down");
     await copies.fill();
     panel("own, with seconds\n");
     await turn(REPORT);
     const seen = (await open())?.copy?.yours?.seen ?? "";
     expect(await copies.change({ act: "keep", item: CLOCK, seen })).toEqual({ done: true });
-    sharedBefore("renamed", now, renamed(first));
+    sharedBefore("renamed", now + DAY, renamed(first));
     await copies.fill();
     await copies.fill();
     expect(copies.linkedShare(CLOCK)).toMatchObject({

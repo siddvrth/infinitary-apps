@@ -207,7 +207,8 @@ test("each shared item says which copy is ahead, and tells what changed in words
   expect(silent.querySelector("[data-copy-files]")?.textContent).toBe("Files: panel.tsx.");
 });
 
-test("Keep to myself answers the state its line showed, and its place takes the focus", async () => {
+test("Keep to myself answers the state its line showed without reading GitHub again, and its place takes the focus", async () => {
+  const before = copies().length;
   let items = [shared("computers", { stands: "yours", yours: YOURS })];
   await openMine(() => ({ items, unmatched: [] }));
   const asked: CopyChangeRequest[] = [];
@@ -237,6 +238,10 @@ test("Keep to myself answers the state its line showed, and its place takes the 
   await expect
     .poll(() => (document.activeElement as HTMLElement).dataset.mineStands)
     .toBe("shared");
+  // Mine was drawn again after each press; only its opening asked GitHub.
+  const drawn = copies().slice(before);
+  expect(drawn.length).toBeGreaterThan(3);
+  expect(drawn.filter(([fresh]) => fresh)).toHaveLength(1);
 });
 
 test("a shared copy that could not be read says why, and a proposed change links to GitHub", async () => {
