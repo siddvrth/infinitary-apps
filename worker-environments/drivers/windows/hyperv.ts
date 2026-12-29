@@ -126,10 +126,9 @@ export const shellWord = (word: string) =>
 
 /**
  * Git for Windows' ssh, by the search path that leads to its git, where the
- * program that makes its keys is beside it. Never
- * Windows' own: when input arrives just as a command ends, that one can wait
- * for good for a read that nothing will end (OpenSSH_for_Windows 9.5,
- * `syncio_close`).
+ * program that makes its keys is beside it. Never Windows' own: when input
+ * arrives just as a command ends, that one can wait for good for a read that
+ * nothing will end (OpenSSH_for_Windows 9.5, `syncio_close`).
  */
 export function gitSsh(
   env: Readonly<Record<string, string | undefined>>,

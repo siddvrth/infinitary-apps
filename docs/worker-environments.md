@@ -144,7 +144,7 @@ The files are the computer's own, in folders the container shares, unless the ta
   The relay needs `perl` or BusyBox's `nc` in the image; an image with neither is refused by name.
 - **The browser** of the task reads loopback as the container's: a page started inside opens, and one on the computer's own loopback does not.
 - **Antigravity** runs its commands itself, so such a project refuses its crewmates by name and routing leaves its models out.
-  A project in WSL or Hyper-V does the same with Claude, whose own file tools read and write the computer's files.
+  A project in WSL or Hyper-V does the same with Claude, since the tools that stand in for its own inside (`ClaudeInsideTools`) know no path of Windows.
 
 ### What it is made from
 

@@ -630,9 +630,9 @@ export function providerFencesReaders(id: string): boolean {
 /**
  * Whether the provider's backend works on a task whose commands run in this
  * runtime (docs/worker-environments.md, "In the app"); routing leaves the
- * others out. Antigravity's program runs its commands on the computer. Claude's
- * own tools read and write the computer's files, and a Linux on Windows shares
- * none of them.
+ * others out. Antigravity's program runs its commands on the computer. A Linux
+ * on Windows shares no file with Claude's own tools, and the app's that stand in
+ * for them inside (`ClaudeInsideTools`) know no path of Windows.
  */
 export function providerEntersContainers(id: string, runtime: ContainerRuntime): boolean {
   const backend = backendForProvider(id);
