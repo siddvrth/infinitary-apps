@@ -1,0 +1,425 @@
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { arch } from "node:os";
+import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
+import type { Launch, Launcher } from "../../lib/client.ts";
+import { EnvironmentError, type Platform, providerFailed, refused } from "../../lib/protocol.ts";
+import type {
+  Found,
+  NewContainer,
+  Output,
+  RuntimeEnv,
+  RuntimeHost,
+} from "../container/runtimes.ts";
+import { lastLine, output } from "../container/runtimes.ts";
+import { qcow2ToVhd, streamToVhd } from "./disk.ts";
+import type { WindowsRuntime } from "./exec.ts";
+import { isoDisc } from "./iso.ts";
+import { foundIn, KeptFolders } from "./kept.ts";
+import { powershell } from "./powershell.ts";
+import { type Image, Images } from "./registry.ts";
+import {
+  type For,
+  guestCommand,
+  guestScripts,
+  imageRoot,
+  NAME_SERVERS,
+  settingsOf,
+  shell,
+} from "./root.ts";
+import { ARCHIVE_END } from "./tar.ts";
+
+/** What each machine starts from: Debian 13 as its own project builds it for a cloud, by that project's checksums. */
+const BUILD = "20261217-2695";
+const SYSTEM: Record<Platform["arch"], string> = {
+  amd64:
+    "95353a3ba8480eb3560ccbb6cff82738d9d0fb066cc30fff9ce8d6978468f8cb82d5b935b8f150d3f481f33dba62be6b2236e7a79111e33569762269867a2e42",
+  arm64:
+    "d9edec26f04bb196caa6d49e351be5b2b1e34db01cfb954b4a70da605b4c64e2128b7520c8ca25e226da2c504ca56c35df186c3ee62368aa62b5a615c283135c",
+};
+/** The switch every Windows that is no server makes with Hyper-V, whose network reaches the world and hands out addresses. */
+const DEFAULT_SWITCH = "c08cb7b8-9b3c-408e-8e30-5e16a3aeb444";
+/** What the machine's own Linux needs beside an environment's memory. */
+const OWN_MIB = 512;
+/** Of the computer's memory, what one machine may ask for. */
+const USABLE = 0.9;
+/** The most an environment's files can come to. The disk takes only the room of what is in it. */
+const DISK_BYTES = 64 * 2 ** 30;
+/** A first start also unpacks the image. */
+const START_MS = 240_000;
+const SSH_PORT = 2222;
+/** ssh's word for a connection it has not. */
+const NO_CONNECTION = 255;
+
+/** Marks the driver's own machines, since names are not unique here. */
+const NOTE = "Made by the workenv driver";
+/** Get-VM fails for all when one of them is removed as it reads. */
+const LOOK = `Get-VMHost | Out-Null
+function Look([scriptblock]$is) {
+  for ($i = 1; ; $i++) {
+    try { return @(Get-VM | Where-Object $is) } catch { if ($i -ge 10) { throw } }
+    Start-Sleep -Milliseconds 200
+  }
+}`;
+const FIND = `${LOOK}
+$found = @(Look { $_.Name -eq $given.name -and $_.Notes -eq $given.note })`;
+
+/** The field of the failure that only a person can end, by letting this account use Hyper-V. */
+export const NEEDS_ACCESS = "access";
+
+/** `Get-VM` finds nothing for an account without the right to look, so the host is asked first. */
+const HOST = `if (!(Get-Command Get-VMHost -ErrorAction SilentlyContinue)) { '{"off":true}'; exit 0 }
+try { $of = Get-VMHost } catch {
+  if ($_.CategoryInfo.Category -eq 'PermissionDenied') { '{"denied":true}'; exit 0 }
+  throw
+}
+$networks = @(Get-VMSwitch | Where-Object { $_.Id -eq $given.network -or $_.Name -eq $given.network })
+@{ cpus = $of.LogicalProcessorCount; memory = $of.MemoryCapacity; network = ($networks.Count -gt 0) } | ConvertTo-Json`;
+
+const MAKE = `New-VHD -Path $given.system -ParentPath $given.systemFrom -Differencing -SizeBytes $given.size | Out-Null
+New-VHD -Path $given.image -ParentPath $given.imageFrom -Differencing | Out-Null
+$vm = New-VM -Name $given.name -Generation 2 -MemoryStartupBytes $given.memory -VHDPath $given.system -Path $given.folder
+Set-VM -VM $vm -Notes $given.note -StaticMemory -ProcessorCount $given.cpus -CheckpointType Disabled -AutomaticStartAction Nothing -AutomaticStopAction ShutDown
+$first = Get-VMHardDiskDrive -VM $vm
+Set-VMFirmware -VM $vm -SecureBootTemplate MicrosoftUEFICertificateAuthority -FirstBootDevice $first
+Add-VMHardDiskDrive -VM $vm -Path $given.image
+Add-VMDvdDrive -VM $vm -Path $given.disc
+if ($given.network) {
+  $to = Get-VMSwitch | Where-Object { $_.Id -eq $given.network -or $_.Name -eq $given.network } | Select-Object -First 1
+  Get-VMNetworkAdapter -VM $vm | Connect-VMNetworkAdapter -VMSwitch $to
+} else { Get-VMNetworkAdapter -VM $vm | Remove-VMNetworkAdapter }
+$vm.Id.ToString()`;
+
+const REMOVE = `${FIND}
+foreach ($vm in $found) {
+  Stop-VM -VM $vm -TurnOff -Force -WarningAction SilentlyContinue
+  Remove-VM -VM $vm -Force
+}`;
+
+type More = { network: "none" | "open"; vm: string };
+
+/** A word as the shell at the other end of ssh reads it back. */
+export const shellWord = (word: string) => `'${word.replaceAll("'", "'\\''")}'`;
+
+/**
+ * How a command starts in a machine: through ssh, over the socket Hyper-V has
+ * between Windows and each machine, so that one with no network has a way in
+ * and no other computer has.
+ */
+export function sshLaunch(
+  { vm, key }: { vm: string; key: string },
+  windows: string,
+  words: readonly string[],
+  given: Readonly<Record<string, string>> = {},
+): Launch {
+  const options = {
+    BatchMode: "yes",
+    ConnectTimeout: "10",
+    IdentitiesOnly: "yes",
+    LogLevel: "ERROR",
+    // Hyper-V alone decides which machine answers, and a new one's key is known to nobody.
+    StrictHostKeyChecking: "no",
+    UserKnownHostsFile: "NUL",
+    GlobalKnownHostsFile: "NUL",
+    ProxyCommand: `${windows}\\System32\\hvc.exe nc -t vsock ${vm} ${SSH_PORT}`,
+    SendEnv: "WORKENV_V_*",
+  };
+  return {
+    command: `${windows}\\System32\\OpenSSH\\ssh.exe`,
+    args: [
+      ...["-F", "none", "-T", "-i", key],
+      ...Object.entries(options).flatMap(([name, value]) => ["-o", `${name}=${value}`]),
+      "root@workenv",
+      `exec ${words.map(shellWord).join(" ")}`,
+    ],
+    env: given,
+  };
+}
+
+export class HyperV implements WindowsRuntime {
+  readonly name = "hyperv";
+  readonly isolation = "vm";
+  readonly wholeCpus = true;
+  readonly shares = false;
+  readonly #folder: string;
+  readonly #guest: URL;
+  readonly #env: RuntimeEnv;
+  readonly #images: Images;
+  readonly #kept: KeptFolders<More>;
+
+  /** `folder` is the driver's record, beside which each machine's disks are kept. */
+  constructor(folder: string, guest: URL, env: RuntimeEnv = () => process.env) {
+    this.#folder = folder;
+    this.#guest = guest;
+    this.#env = env;
+    this.#images = new Images(join(folder, "images"));
+    this.#kept = new KeptFolders(folder);
+  }
+
+  get #windows(): string {
+    return this.#env().SystemRoot ?? "C:\\Windows";
+  }
+
+  /** A server has no default switch, and its owner can name another whose network hands out addresses. */
+  get #network(): string {
+    return this.#env().WORKENV_HYPERV_SWITCH || DEFAULT_SWITCH;
+  }
+
+  #ask(script: string, given: object = {}): Promise<string> {
+    return powershell(script, given, this.#env);
+  }
+
+  async host(): Promise<RuntimeHost> {
+    const of = JSON.parse(await this.#ask(HOST, { network: this.#network }));
+    if (of.off) throw providerFailed("Hyper-V is not turned on", false);
+    if (of.denied) {
+      throw new EnvironmentError({
+        kind: "provider",
+        field: NEEDS_ACCESS,
+        message: "this account is not one of the Hyper-V Administrators",
+        retry: false,
+      });
+    }
+    return {
+      arch: arch() === "arm64" ? "arm64" : "amd64",
+      cpus: of.cpus,
+      memoryMiB: Math.floor((of.memory / 2 ** 20) * USABLE) - OWN_MIB,
+      limitsCpus: true,
+      limitsMemory: true,
+      hasNetwork: of.network,
+    };
+  }
+
+  /** A disk every machine of its kind starts from and none changes, made once. */
+  async #disk(name: string, write: (path: string) => Promise<void>): Promise<string> {
+    const folder = join(this.#folder, "disks");
+    const disk = join(folder, `${name}.vhdx`);
+    if (await stat(disk).catch(() => undefined)) return disk;
+    await mkdir(folder, { recursive: true });
+    const draft = join(folder, `draft-${randomUUID()}`);
+    try {
+      await write(`${draft}.vhd`);
+      await this.#ask("Convert-VHD -Path $given.from -DestinationPath $given.to -VHDType Dynamic", {
+        from: `${draft}.vhd`,
+        to: `${draft}.vhdx`,
+      });
+      await rename(`${draft}.vhdx`, disk).catch(async (error) => {
+        // Another process made the same one first, and Windows replaces none that is open.
+        if (!(await stat(disk).catch(() => undefined))) throw error;
+      });
+      return disk;
+    } finally {
+      for (const kind of ["vhd", "vhdx"]) await rm(`${draft}.${kind}`, { force: true });
+    }
+  }
+
+  #systemDisk(of: Platform["arch"]): Promise<string> {
+    const file = `debian-13-genericcloud-${of}-${BUILD}`;
+    return this.#disk(file, async (path) => {
+      const url = `https://cloud.debian.org/images/cloud/trixie/${BUILD}/${file}.qcow2`;
+      const image = await this.#images.file(url, `sha512:${SYSTEM[of]}`);
+      await qcow2ToVhd(image, path);
+      await rm(image, { force: true });
+    });
+  }
+
+  #imageDisk(image: Image): Promise<string> {
+    const archive = async function* () {
+      yield* imageRoot(image);
+      yield ARCHIVE_END;
+    };
+    return this.#disk(image.id.replace(":", "-"), (path) =>
+      streamToVhd(archive(), path).catch((error: Error) => {
+        throw "failure" in error ? error : refused("base.image", error.message);
+      }),
+    );
+  }
+
+  async create(container: NewContainer): Promise<void> {
+    const { name, labels, network } = container;
+    const image = await this.#images.get(container.image, container.arch);
+    const [system, files, scripts] = await Promise.all([
+      this.#systemDisk(container.arch),
+      this.#imageDisk(image),
+      guestScripts(this.#guest),
+    ]);
+    const at = (file: string) => this.#kept.at(name, join("disk", file));
+    const make = async (): Promise<More> => {
+      const key = at("key");
+      const keygen = `${this.#windows}\\System32\\OpenSSH\\ssh-keygen.exe`;
+      const words = ["-q", "-t", "ed25519", "-N", "", "-C", "workenv", "-f", key];
+      const made = await output(keygen, words, this.#env);
+      if (made.code !== 0) throw providerFailed(`ssh-keygen: ${lastLine(made.stderr)}`, true);
+      const settings = settingsOf(container, image, "machine");
+      await writeFile(
+        at("first.iso"),
+        await this.#disc(name, network, {
+          ...Object.fromEntries(scripts.map(({ path, text }) => [baseName(path), String(text)])),
+          settings,
+          authorized_keys: await readFile(`${key}.pub`, "utf8"),
+        }),
+      );
+      const vm = await this.#ask(MAKE, {
+        name,
+        note: NOTE,
+        folder: at("."),
+        system: at("system.vhdx"),
+        systemFrom: system,
+        size: DISK_BYTES,
+        image: at("image.vhdx"),
+        imageFrom: files,
+        disc: at("first.iso"),
+        cpus: container.cpus,
+        memory: Math.ceil((container.memoryMiB + OWN_MIB) / 2) * 2 * 2 ** 20,
+        network: network === "open" ? this.#network : "",
+      });
+      return { network, vm };
+    };
+    await this.#kept.make(name, labels, make, () => this.#clear(name));
+  }
+
+  /** The disc a new machine reads its first steps from, in the form cloud-init looks for. */
+  async #disc(name: string, network: "none" | "open", files: Record<string, string>) {
+    const folder = "/run/workenv-disc";
+    const online = network === "open" ? "network-online.target" : "";
+    const first = `mkdir -p ${folder} && mount -o ro -L cidata ${folder} && sh ${folder}/first.sh ${folder} ${online}`;
+    const cards = { all: { match: { name: "e*" }, dhcp4: true } };
+    return isoDisc("cidata", {
+      ...files,
+      "first.sh": await readFile(new URL("first.sh", this.#guest), "utf8"),
+      // Local, so that a machine with no network is set up before the system waits for one.
+      "meta-data": JSON.stringify({
+        "instance-id": name,
+        "local-hostname": "workenv",
+        dsmode: "local",
+      }),
+      "user-data": `#cloud-config\n${JSON.stringify({ bootcmd: [["sh", "-c", first]] })}`,
+      "network-config": JSON.stringify(
+        network === "open" ? { version: 2, ethernets: cards } : { config: "disabled" },
+      ),
+    });
+  }
+
+  async #clear(name: string): Promise<void> {
+    await this.#ask(REMOVE, { name, note: NOTE });
+  }
+
+  /** What Hyper-V says of the machine, or nothing when it has none. */
+  async #state(vm: string): Promise<string | undefined> {
+    const script = `${LOOK}
+$vm = Look { $_.Id -eq $given.vm }
+if ($vm) { $vm.State.ToString() }`;
+    return (await this.#ask(script, { vm })) || undefined;
+  }
+
+  async inspect(name: string): Promise<Found | undefined> {
+    const kept = await this.#kept.read(name);
+    if (!kept) {
+      await this.#kept.clearHalfMade(name, () => this.#clear(name));
+      return undefined;
+    }
+    const startedAt = await this.#kept.startedAt(name);
+    const running =
+      startedAt !== undefined && (await this.#run(name, kept.more, "root", "exit 0")).code === 0;
+    // Someone can remove a machine with Hyper-V's own tools.
+    if (!running && !(await this.#state(kept.more.vm))) return undefined;
+    return foundIn(name, kept.labels, running, startedAt);
+  }
+
+  async list(label: string, value: string): Promise<Found[]> {
+    const names = await this.#kept.labelled(label, value);
+    const found = await Promise.all(names.map((name) => this.inspect(name)));
+    return found.filter((one) => one !== undefined);
+  }
+
+  async #more(name: string): Promise<More> {
+    const kept = await this.#kept.read(name);
+    if (!kept) throw providerFailed("the virtual machine was removed", false);
+    return kept.more;
+  }
+
+  /** One that is just turning itself off is on again once it did. */
+  async #turnOn(vm: string): Promise<void> {
+    const script = `$vm = Get-VM -Id $given.vm
+if ($vm.State -eq 'Stopping') { for ($i = 0; $i -lt 100 -and $vm.State -ne 'Off'; $i++) { Start-Sleep -Milliseconds 200; $vm = Get-VM -Id $given.vm } }
+if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue }`;
+    await this.#ask(script, { vm });
+  }
+
+  async start(name: string): Promise<void> {
+    const more = await this.#more(name);
+    await this.#turnOn(more.vm);
+    const deadline = Date.now() + START_MS;
+    for (let look = 1; ; look++) {
+      const { code, stderr } = await this.#run(name, more, "root", "exit 0");
+      if (code === 0) break;
+      if (code !== NO_CONNECTION) await this.#refuseFailed(name, more);
+      if (Date.now() > deadline) {
+        throw providerFailed(`the start: ${lastLine(stderr) || "it never answered"}`, true);
+      }
+      // It can have been on its way off, with its last environment, as it was turned on.
+      if (look % 10 === 0) await this.#turnOn(more.vm);
+      await setTimeout(250);
+    }
+    if (more.network === "open") {
+      const { stdout } = await this.#ssh(name, more, ["grep", "^nameserver", "/etc/resolv.conf"]);
+      await this.#run(name, more, "root", NAME_SERVERS, [stdout.trim()]);
+    }
+    await this.#kept.markStarted(name);
+  }
+
+  /** Whether the machine is up and its environment could not start, which it then says in its log. */
+  async #refuseFailed(name: string, more: More): Promise<void> {
+    const { stdout } = await this.#ssh(name, more, ["cat", "/run/workenv.log"]);
+    const why = /^failed (.*)$/m.exec(stdout)?.[1];
+    if (!why) return;
+    await this.#ask("Stop-VM -VM (Get-VM -Id $given.vm) -TurnOff -Force", { vm: more.vm });
+    if (why.includes("/bin/sh")) throw refused("base.image", why);
+    throw providerFailed(`the start: ${why}`, true);
+  }
+
+  #launch(name: string, { vm }: More, words: readonly string[], given?: Record<string, string>) {
+    const key = this.#kept.at(name, join("disk", "key"));
+    return sshLaunch({ vm, key }, this.#windows, words, given);
+  }
+
+  /** Runs a command of the machine's own Linux, around the environment. */
+  #ssh(name: string, more: More, words: readonly string[]): Promise<Output> {
+    const { command, args } = this.#launch(name, more, words);
+    return output(command, args, this.#env);
+  }
+
+  #run(
+    name: string,
+    more: More,
+    whose: For,
+    script: string,
+    args: readonly string[] = [],
+  ): Promise<Output> {
+    return this.#ssh(name, more, guestCommand(whose, shell(script, args)).words);
+  }
+
+  async run(
+    name: string,
+    script: string,
+    args: readonly string[] = [],
+    asKeeper = false,
+  ): Promise<Output> {
+    return this.#run(name, await this.#more(name), asKeeper ? "root" : "driver", script, args);
+  }
+
+  async opened(name: string): Promise<Launcher> {
+    const more = await this.#more(name);
+    return (command, values) => {
+      const { words, given } = guestCommand("task", command, values);
+      return this.#launch(name, more, words, given);
+    };
+  }
+
+  remove(name: string): Promise<void> {
+    return this.#kept.remove(name, () => this.#clear(name));
+  }
+}
+
+const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);

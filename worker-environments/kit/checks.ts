@@ -688,6 +688,20 @@ const rules: Check[] = [
     },
   },
   {
+    id: "side-by-side",
+    level: "core",
+    title: "Commands that start and end beside each other all run",
+    async run(bench) {
+      const { id } = bench.shared;
+      const each = async (_: unknown, at: number) => {
+        const { code, stdout } = await bench.run(id, ["sh", "-c", `echo ${at}`]);
+        expect(code === 0 && stdout.trim() === `${at}`, `command ${at} ended with ${code}`);
+      };
+      for (let turn = 0; turn < 4; turn++) await Promise.all(Array.from({ length: 8 }, each));
+      return undefined;
+    },
+  },
+  {
     id: "network-none",
     level: "core",
     title: "An environment asked to have no network has none",
@@ -824,21 +838,27 @@ const rules: Check[] = [
       const seconds = 6;
       const renews = bench.facts.capabilities.methods.includes("lease/renew");
       const spec = bench.spec({ lease: { seconds } });
-      const [left, renewed] = await Promise.all([bench.create(spec), bench.create(spec)]);
-      expect(left.leaseEndsAt && renewed.leaseEndsAt, "it does not say when the lease ends");
       const ready = async (id: string) =>
         (await bench.list()).some((one) => one.id === id && one.state === "ready");
       let renewing: Promise<unknown> | undefined;
-      const renew = () => {
-        renewing = bench.connection.request("lease/renew", { id: renewed.id, owner: bench.owner });
-        renewing.catch(() => {});
-      };
-      const timer = renews ? setInterval(renew, 1500) : undefined;
+      let timer: NodeJS.Timeout | undefined;
+      const renewed = bench.create(spec).then((made) => {
+        // From the moment it is ready, since the other one may take longer than a whole lease.
+        const renew = () => {
+          renewing = bench.connection.request("lease/renew", { id: made.id, owner: bench.owner });
+          renewing.catch(() => {});
+        };
+        if (renews) timer = setInterval(renew, 1500);
+        return made;
+      });
       try {
+        const [left, kept] = await Promise.all([bench.create(spec), renewed]);
+        expect(left.leaseEndsAt && kept.leaseEndsAt, "it does not say when the lease ends");
         await until(async () => !(await ready(left.id)), seconds + 10, "the end of the lease");
         await renewing;
-        if (renews) expect(await ready(renewed.id), "a renewed lease ended too");
+        if (renews) expect(await ready(kept.id), "a renewed lease ended too");
       } finally {
+        await renewed.catch(() => {});
         clearInterval(timer);
       }
       return renews ? "one left to end, one renewed" : "one left to end";
@@ -985,7 +1005,7 @@ const rules: Check[] = [
 ];
 
 /** Check 1 makes the environment that the shared checks use, and check 11 destroys it. */
-const USES_SHARED = new Set(["exec-variable", "exec-end", "live-input"]);
+const USES_SHARED = new Set(["exec-variable", "exec-end", "live-input", "side-by-side"]);
 export const FIRST = numbered[0] as Check;
 export const SHARED = [...numbered.slice(1), ...rules.filter(({ id }) => USES_SHARED.has(id))];
 export const LAST = last;

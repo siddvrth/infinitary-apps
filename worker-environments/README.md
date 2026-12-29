@@ -66,7 +66,7 @@ An agent inside adds an optional profile: a task file in, a result file out, and
 | `workspace.source` | The host folder a shared workspace shows; required with `shared`, refused with `inside` | |
 | `folders` | More folders of the host, each a `source` that appears inside at its `path` | none |
 | `setup` | Shell commands the driver runs once in the workspace, after create and before any worker | none run |
-| `lease` | Seconds after which the environment stops itself unless renewed | no lease |
+| `lease` | Seconds after which the environment stops itself unless renewed, counted from when it is ready; one whose create or start nobody finished ends some time after | no lease |
 | `labels` | `owner` is required, and the others are the orchestrator's own | refused without `owner` |
 
 What a command writes in a shared workspace or folder must belong to the person outside, so a driver whose provider would give it to another user runs commands as the person's own.
@@ -382,17 +382,20 @@ An optional capability is checked whenever a driver claims it, and reported as n
 
 ## The drivers in this folder
 
-### Containers
-
 [`drivers/container`](drivers/container/main.ts) drives the `docker`, `podman` and Apple `container` command lines.
-It needs Node 24 and no package.
 
-| | Docker and Podman | Apple container |
-| --- | --- | --- |
-| Isolation | `container` | `vm` |
-| Processors | As asked | Rounded up to a whole one |
-| Network | `none`, `open` | `none`, `open` |
-| Refused | `diskMiB`, a list of hosts, every base but `image`, another architecture | the same |
+[`drivers/windows`](drivers/windows/main.ts) gives each environment a Linux of its own on a Windows PC, with `wsl.exe` or Hyper-V.
+Both need Node 24 and no package.
+
+| | Docker and Podman | Apple container | WSL | Hyper-V |
+| --- | --- | --- | --- | --- |
+| Isolation | `container` | `vm` | `container` | `vm` |
+| Processors | As asked | Rounded up to a whole one | As asked | Rounded up to a whole one |
+| Network | `none`, `open` | `none`, `open` | `none`, `open` | `none`, and `open` where Hyper-V has a switch |
+| Workspace | `shared`, `inside` | `shared`, `inside` | `inside` | `inside` |
+| Refused | `diskMiB`, a list of hosts, every base but `image`, another architecture | the same | the same, a `shared` workspace and `folders` | the same as WSL |
+
+A path of Windows is not a path of Linux, so the two that run there share no folder of the host.
 
 An environment that names no size gets 2 processors and 4096 MiB, or all the runtime has when that is less.
 A runtime that cannot limit processors or memory, such as a rootless Podman without those controllers, is refused.
