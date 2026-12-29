@@ -105,8 +105,11 @@ export type CopyState = { commit: string; tree: string; files: Record<string, st
  * the listing names; nothing here has left the computer.
  */
 export type ShareAskFacts = {
-  /** The person's own item it was made from, and how their copy stood then (`sharedCopyStore.ts`). */
-  own?: { item: ShareItem; state: CopyState };
+  /**
+   * The person's own item it was made from, and how their copy stood then
+   * (`sharedCopyStore.ts`), null in a workspace that has no commit yet.
+   */
+  own?: { item: ShareItem; state: CopyState | null };
   /** The person said a change kept to themself may go out after all, so nothing is held back any more. */
   sharesKept?: true;
   /** `list` publishes a new item or version; `withdraw` only takes a listing back. */
