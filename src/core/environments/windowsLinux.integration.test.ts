@@ -342,7 +342,7 @@ it.skipIf(process.platform !== "win32" || RUNTIME !== "hyperv")(
       const { vm } = JSON.parse(readFileSync(join(state, name, "kept.json"), "utf8")).more;
       const key = join(state, name, "disk", "key");
       const at = { ssh: gitSsh(hostEnv()) as string, vm, key };
-      const looks = sshLaunch(at, hostEnv().SystemRoot as string, ["ls", "-d", "/env"]);
+      const looks = sshLaunch(at, process.env.SystemRoot as string, ["ls", "-d", "/env"]);
       const started = runtime.start(name);
       const laying = () =>
         new Promise<boolean>((said) => {
