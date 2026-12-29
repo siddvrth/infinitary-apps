@@ -55,8 +55,7 @@ import { startHomeIntegrations } from "./integrations/homeIntegrations";
 import { startHomeSavedOutsideData } from "./integrations/homeSavedOutsideData";
 import { type KeysReady, keysReadyGate } from "./integrations/keysReady";
 import { startHomeKnowledge } from "./knowledge/homeKnowledge";
-import { SharedCopies, type SharedCopiesParts } from "./listings/sharedCopies";
-import { SharedCopyStore } from "./listings/sharedCopyStore";
+import { homeSharedCopies } from "./listings/homeSharedCopies";
 import { startShare } from "./listings/shareFromApp";
 import { homeShareHost } from "./listings/shareHost";
 import { SETTINGS_READ_GAP_TICKS } from "./models/accountStore";
@@ -916,28 +915,14 @@ async function buildServices(
     drawPreview: host.panelPreviewer,
     now: ticker.now,
   });
-  // Which listing each of the captain's items is linked to, and which copy is
-  // ahead (docs/listing-share.md, "Linked copies"). The public list is held by
-  // the plugins started below, so a read before that has none yet.
-  let listed: Pick<SharedCopiesParts, "held" | "facts"> = {
-    held: async () => null,
-    facts: async () => ({ adds: null, of: () => ({}) }),
-  };
-  const sharedCopies = new SharedCopies({
-    store: new SharedCopyStore(db),
-    workspaceDir: paths.personalWorkspaceDir,
-    scratchDir: paths.personalCacheDir,
-    items: shareHost.items,
-    login: shareHost.login,
-    github: shareHost.github,
-    held: () => listed.held(),
-    facts: () => listed.facts(),
+  const { sharedCopies, start: startSharedCopies } = homeSharedCopies({
+    db,
+    paths,
+    shareHost,
+    githubGateway,
     tasks,
-    now: ticker.now,
+    ticker,
   });
-  githubGateway.shareSent = (share, at) => sharedCopies.sent(share, at);
-  shareHost.copies = sharedCopies;
-  shareHost.listed = () => listed.held();
   // A call's voice reads the card in front with its picks, so a change to its draft reaches the call too.
   let draftChanged = () => {};
   const cardDrafts = new CardDrafts(db, (draft) => {
@@ -1144,18 +1129,8 @@ async function buildServices(
     },
     addedChanged: () => emit("inf:settings:added:changed", {}),
   });
-  listed = listings;
+  startSharedCopies(listings);
   startTimings.mark("crew-plugins");
-  // Hourly, so a computer that slept reads within the hour; each shared copy is asked about once a day.
-  const readShared = () =>
-    sharedCopies
-      .refreshDaily()
-      .catch((error: unknown) => console.warn("[infinitary] shared copies were not read:", error));
-  void sharedCopies
-    .fill()
-    .catch((error: unknown) => console.warn("[infinitary] shared copies were not linked:", error))
-    .then(readShared);
-  ticker.register("shared-copies", 60 * 60 * 1000, readShared);
   const { projectContributions, projectSetups, projectChanges, teamQueueLeft } = startHomeProjects({
     repos,
     tasks,
