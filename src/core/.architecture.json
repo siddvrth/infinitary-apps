@@ -315,7 +315,7 @@
     {
       "name": "listings",
       "path": "src/core/listings",
-      "about": "Shares a person's own panel or runbook with everyone: draws a panel's pictures from made-up answers, checks the item, keeps it for the click and publishes it",
+      "about": "Shares a person's own panel or runbook with everyone: draws a panel's pictures from made-up answers, checks the item, keeps it for the click, publishes it, and says which of the two copies changed since",
       "group": "Panels and plugins"
     },
     {
@@ -3390,7 +3390,7 @@
     {
       "from": "listings",
       "to": "workspace",
-      "why": "keeps the shared files in a commit and pushes it with git"
+      "why": "keeps the shared files in a commit, pushes it with git and reads what changed in the person's own copy"
     },
     {
       "from": "listings",
@@ -3405,7 +3405,7 @@
     {
       "from": "listings",
       "to": "tasks",
-      "why": "finds an item's open share task by its marker"
+      "why": "finds an item's open share task by its marker, and the report behind each change to the person's own copy"
     },
     {
       "from": "listings",
@@ -3415,7 +3415,12 @@
     {
       "from": "listings",
       "to": "GitHub, GitLab and Bitbucket",
-      "why": "makes the author's repository, the fork and the listing pull request"
+      "why": "makes the author's repository, the fork and the listing pull request, and reads what changed in a shared copy"
+    },
+    {
+      "from": "listings",
+      "to": "storage",
+      "why": "keeps each item's link to its shared copy"
     },
     {
       "from": "orchestrator",
@@ -4673,6 +4678,44 @@
           "to": "ended",
           "why": "End link, a reset, a purge of its card, or its days pass",
           "by": "cardLinks"
+        }
+      ]
+    },
+    {
+      "name": "a linked copy",
+      "in": "listings",
+      "about": "A person's own panel or runbook beside the copy they shared, compared with both as last shared",
+      "states": ["in step", "yours changed", "shared copy changed", "both changed"],
+      "moves": [
+        {
+          "from": "in step",
+          "to": "yours changed",
+          "why": "the person changes their own",
+          "by": "personal"
+        },
+        {
+          "from": "in step",
+          "to": "shared copy changed",
+          "why": "a commit lands in the shared repository",
+          "by": "GitHub, GitLab and Bitbucket"
+        },
+        {
+          "from": "yours changed",
+          "to": "in step",
+          "why": "a new version goes live, or the person presses Keep to myself",
+          "by": "listings"
+        },
+        {
+          "from": "yours changed",
+          "to": "both changed",
+          "why": "a commit lands in the shared repository",
+          "by": "GitHub, GitLab and Bitbucket"
+        },
+        {
+          "from": "shared copy changed",
+          "to": "both changed",
+          "why": "the person changes their own",
+          "by": "personal"
         }
       ]
     },

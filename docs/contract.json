@@ -161254,6 +161254,25 @@
                 "version": {
                   "type": "string"
                 },
+                "adds": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "month": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "total",
+                    "month"
+                  ]
+                },
                 "listing": {
                   "type": "string"
                 },

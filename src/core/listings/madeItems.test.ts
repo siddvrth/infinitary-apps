@@ -165,7 +165,8 @@ describe("What the person made, as it stands in the public list", () => {
     // A listing linked to another item, or to none of them, is not this one's by name.
     for (const item of ["other-clock", null])
       expect(
-        (await read([listing()], "octo-cat", undefined, [{ ...link, listing: CLOCK.id, item }])).stands,
+        (await read([listing()], "octo-cat", undefined, [{ ...link, listing: CLOCK.id, item }]))
+          .stands,
       ).toBe("unshared");
   });
 

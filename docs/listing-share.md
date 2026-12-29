@@ -87,6 +87,7 @@ The app's own stamp on a panel's manifest (`origin.taskId`) is no change.
 | … Both copies have changed since | Both did | Take back |
 
 Share new version waits while the shared copy is ahead: a version made from the person's copy would undo what the shared one gained.
+Once a copy changed, the row's add count stands beside its line.
 The same line and what changed are on the item's page.
 
 **What changed** opens in words, never as the lines of a file, which may be too many to read:
