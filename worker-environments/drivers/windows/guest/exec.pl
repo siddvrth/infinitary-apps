@@ -103,6 +103,8 @@ if (!$watcher) {
 }
 close($watches);
 
+# From here on every path is one of the environment's own.
+opendir(my $run, $set{run}) or POSIX::_exit(125);
 for my $space (@spaces) {
   syscall($call{setns}, fileno($space), 0) == 0 or POSIX::_exit(125);
 }
@@ -138,7 +140,7 @@ my $code = $status & 127 ? 128 + ($status & 127) : $status >> 8;
 my $stopped = !kill(0, $keeper);
 syswrite($alive, '.');
 POSIX::_exit(125) if $stopped;
-if ($code == 255 && $end =~ /^[0-9a-f-]+$/) { open(my $mark, '>', "$set{run}/end-$end") }
+if ($code == 255 && $end =~ /^[0-9a-f-]+$/) { chdir($run) && open(my $mark, '>', "end-$end") }
 POSIX::_exit($code);
 
 # The image's own user, by name or number, as an engine reads it: "user", "user:group" or their numbers.
