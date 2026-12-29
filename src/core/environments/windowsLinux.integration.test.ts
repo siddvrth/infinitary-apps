@@ -201,12 +201,14 @@ describe.skipIf(process.platform !== "win32" || !RUNTIME)("a task in a Windows P
   it("keeps the process that starts a command from the programs inside", async () => {
     const inside = (await here.insideOf(TASK)) as InsideTask;
     // Opening the pipe to write waits for that process to read, which then waits for the words.
+    // The call is ptrace's PTRACE_SEIZE, with which one program takes another over.
     const looks = `mv /etc/passwd /etc/passwd.kept && mkfifo /etc/passwd && echo ready
 exec 3>/etc/passwd
+takes='exit(syscall($ARGV[1] eq "x86_64" ? 101 : 117, 0x4206, $ARGV[0] + 0, 0, 0) != 0)'
 seen=none
 for one in /proc/[0-9]*; do
   tr '\\0' '\\n' 2>/dev/null <"$one/cmdline" | grep -qx '.*/exec[.]pl' || continue
-  if ls "$one/fd/" >/dev/null 2>&1; then seen=open; else seen=shut; fi
+  if perl -e "$takes" "\${one#/proc/}" "$(uname -m)"; then seen=open; else seen=shut; fi
 done
 mv -f /etc/passwd.kept /etc/passwd
 cat /etc/passwd >&3
