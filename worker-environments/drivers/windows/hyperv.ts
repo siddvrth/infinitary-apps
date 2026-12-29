@@ -220,7 +220,8 @@ export class HyperV implements WindowsRuntime {
   }
 
   get #windows(): string {
-    return this.#env().SystemRoot ?? "C:\\Windows";
+    // Not from `#env`: a copy of Windows' environment tells its names' letters apart, and only this one does not.
+    return process.env.SystemRoot ?? "C:\\Windows";
   }
 
   /** A server has no default switch, and its owner can name another whose network hands out addresses. */
