@@ -32,6 +32,8 @@ vi.setConfig({ testTimeout: 60_000 });
 const CLOCK = { kind: "panel" as const, id: "tokyo-clock" };
 const LISTED = "octo-tokyo-clock";
 const HOME = `${AUTHOR.login}/tokyo-clock`;
+/** Apart from the numbers the stand-in gives its own repositories. */
+const REPOSITORY = 4242;
 const DAY = 24 * 60 * 60 * 1000;
 const REPORT = "The clock shows seconds. They follow the system clock.";
 
@@ -64,7 +66,7 @@ const listing = (change: Partial<Listing> = {}): Listing => ({
   description: "The time in Tokyo.",
   author: AUTHOR.login,
   repository: `https://github.com/${HOME}`,
-  repositoryId: 1001,
+  repositoryId: REPOSITORY,
   license: "MIT",
   versions: [{ version: "1.0.0", commit: first, listedOn: "2026-12-26" }],
   ...change,
@@ -108,7 +110,7 @@ beforeEach(async () => {
   now = Date.now();
   hub = new ShareGitHubStandIn(join(root, "github"), () => now);
   shared = { "manifest.json": `{"id":"${LISTED}"}\n`, "panel.tsx": "shared\n" };
-  hub.make(HOME, AUTHOR, { id: 1001 });
+  hub.make(HOME, AUTHOR, { id: REPOSITORY });
   first = hub.commit(HOME, "main", shared, "Share Tokyo clock 1.0.0");
   listings = [listing()];
   signedIn = true;
@@ -137,6 +139,7 @@ function sharedBefore(): void {
   tasks.delivery.keepWriteAsk("share", {
     id: "ask-1",
     at: now,
+    sentAt: now,
     service: "github",
     account: String(AUTHOR.id),
     calls: [],

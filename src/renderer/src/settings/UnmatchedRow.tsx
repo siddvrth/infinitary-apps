@@ -11,8 +11,9 @@ import { SettingRow } from "./settingRows";
  * to, and takes that it is none of them (docs/listing-share.md, "Linked copies").
  */
 
-export const unmatchedRowId = ({ kind, listing }: UnmatchedListing) =>
-  `community-unmatched-${kind}-${listing}`;
+const unmatchedKey = ({ kind, listing }: UnmatchedListing) => `${kind}-${listing}`;
+export const unmatchedRowId = (listing: UnmatchedListing) =>
+  `community-unmatched-${unmatchedKey(listing)}`;
 
 /** No item's id: an id holds no space. */
 const NONE = " none";
@@ -48,7 +49,7 @@ export function UnmatchedRow({
       : m.communityMatchRunbook({ version });
   return (
     <SettingRow
-      id={unmatchedRowId(listing)}
+      id={`community-unmatched-${unmatchedKey(listing)}`}
       title={name}
       description={
         <span data-mine-stands="unmatched" tabIndex={-1}>
