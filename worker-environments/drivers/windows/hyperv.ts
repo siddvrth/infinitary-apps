@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { arch } from "node:os";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import type { Launch, Launcher } from "../../lib/client.ts";
 import { EnvironmentError, type Platform, providerFailed, refused } from "../../lib/protocol.ts";
@@ -110,8 +111,31 @@ foreach ($vm in $found) {
 
 type More = { network: "none" | "open"; vm: string };
 
-/** A word as the shell at the other end of ssh reads it back. */
-export const shellWord = (word: string) => `'${word.replaceAll("'", "'\\''")}'`;
+/**
+ * A word as the shell at the other end of ssh reads it back. Git's ssh takes
+ * two backslashes on its command line for one, so quotes part them.
+ */
+export const shellWord = (word: string) =>
+  `'${word.replaceAll("'", "'\\''").replace(/\\(?=\\)/g, "\\''")}'`;
+
+/**
+ * Git for Windows' ssh, by the search path that leads to its git. Never
+ * Windows' own: when input arrives just as a command ends, that one can wait
+ * for good for a read that nothing will end (OpenSSH_for_Windows 9.5,
+ * `syncio_close`).
+ */
+export function gitSsh(
+  env: Readonly<Record<string, string | undefined>>,
+  exists: (path: string) => boolean = existsSync,
+): string | undefined {
+  // A copy of Windows' environment keeps its names' own case, and there it is Path.
+  const path = Object.entries(env).find(([name]) => name.toUpperCase() === "PATH")?.[1] ?? "";
+  return path
+    .split(win32.delimiter)
+    .filter((folder) => win32.isAbsolute(folder) && exists(win32.join(folder, "git.exe")))
+    .flatMap((folder) => ["..", "..\\.."].map((up) => win32.join(folder, up, "usr\\bin\\ssh.exe")))
+    .find(exists);
+}
 
 /**
  * How a command starts in a machine: through ssh, over the socket Hyper-V has
@@ -119,27 +143,30 @@ export const shellWord = (word: string) => `'${word.replaceAll("'", "'\\''")}'`;
  * and no other computer has.
  */
 export function sshLaunch(
-  { vm, key }: { vm: string; key: string },
+  { ssh, vm, key }: { ssh: string; vm: string; key: string },
   windows: string,
   words: readonly string[],
   given: Readonly<Record<string, string>> = {},
 ): Launch {
   const options = {
+    // Quoted by this ssh's own rules, since a mark in a folder's name would steer how it splits its command line.
+    IdentityFile: `"${key.replaceAll("\\", "/").replaceAll("%", "%%")}"`,
     BatchMode: "yes",
     ConnectTimeout: "10",
     IdentitiesOnly: "yes",
     LogLevel: "ERROR",
     // Hyper-V alone decides which machine answers, and a new one's key is known to nobody.
     StrictHostKeyChecking: "no",
-    UserKnownHostsFile: "NUL",
-    GlobalKnownHostsFile: "NUL",
-    ProxyCommand: `${windows}\\System32\\hvc.exe nc -t vsock ${vm} ${SSH_PORT}`,
+    UserKnownHostsFile: "/dev/null",
+    GlobalKnownHostsFile: "/dev/null",
+    // This ssh gives the line to a shell.
+    ProxyCommand: `'${windows.replaceAll("\\", "/")}/System32/hvc.exe' nc -t vsock ${vm} ${SSH_PORT}`,
     SendEnv: "WORKENV_V_*",
   };
   return {
-    command: `${windows}\\System32\\OpenSSH\\ssh.exe`,
+    command: ssh,
     args: [
-      ...["-F", "none", "-T", "-i", key],
+      ...["-F", "none", "-T"],
       ...Object.entries(options).flatMap(([name, value]) => ["-o", `${name}=${value}`]),
       "root@workenv",
       `exec ${words.map(shellWord).join(" ")}`,
@@ -168,6 +195,12 @@ export class HyperV implements WindowsRuntime {
     this.#kept = new KeptFolders(folder);
   }
 
+  #ssh(): string {
+    const ssh = gitSsh(this.#env());
+    if (ssh) return ssh;
+    throw providerFailed("Git for Windows is not installed, and Hyper-V needs its ssh", false);
+  }
+
   get #windows(): string {
     return this.#env().SystemRoot ?? "C:\\Windows";
   }
@@ -192,6 +225,8 @@ export class HyperV implements WindowsRuntime {
         retry: false,
       });
     }
+    // Before a machine is made that nothing could then reach.
+    this.#ssh();
     return {
       arch: arch() === "arm64" ? "arm64" : "amd64",
       cpus: of.cpus,
@@ -374,7 +409,11 @@ if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue 
       await setTimeout(250);
     }
     if (more.network === "open") {
-      const { stdout } = await this.#ssh(name, more, ["grep", "^nameserver", "/etc/resolv.conf"]);
+      const { stdout } = await this.#outside(name, more, [
+        "grep",
+        "^nameserver",
+        "/etc/resolv.conf",
+      ]);
       await this.#run(name, more, "root", NAME_SERVERS, [stdout.trim()]);
     }
     await this.#kept.markStarted(name);
@@ -382,7 +421,7 @@ if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue 
 
   /** Whether the machine is up and its environment could not start, which it then says in its log. */
   async #refuseFailed(name: string, more: More): Promise<void> {
-    const { stdout } = await this.#ssh(name, more, ["cat", "/run/workenv.log"]);
+    const { stdout } = await this.#outside(name, more, ["cat", "/run/workenv.log"]);
     const why = /^failed (.*)$/m.exec(stdout)?.[1];
     if (!why) return;
     await this.#ask("Stop-VM -VM (Get-VM -Id $given.vm) -TurnOff -Force", { vm: more.vm });
@@ -392,11 +431,11 @@ if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue 
 
   #launch(name: string, { vm }: More, words: readonly string[], given?: Record<string, string>) {
     const key = this.#kept.at(name, join("disk", "key"));
-    return sshLaunch({ vm, key }, this.#windows, words, given);
+    return sshLaunch({ ssh: this.#ssh(), vm, key }, this.#windows, words, given);
   }
 
   /** Runs a command of the machine's own Linux, around the environment. */
-  #ssh(name: string, more: More, words: readonly string[]): Promise<Output> {
+  #outside(name: string, more: More, words: readonly string[]): Promise<Output> {
     const { command, args } = this.#launch(name, more, words);
     return output(command, args, this.#env);
   }
@@ -408,7 +447,7 @@ if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue 
     script: string,
     args: readonly string[] = [],
   ): Promise<Output> {
-    return this.#ssh(name, more, guestCommand(whose, shell(script, args)).words);
+    return this.#outside(name, more, guestCommand(whose, shell(script, args)).words);
   }
 
   async run(

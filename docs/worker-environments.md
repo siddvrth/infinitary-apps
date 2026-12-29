@@ -77,7 +77,9 @@ it downloads the image from its registry (`registry.ts`), checks each part by it
   while WSL makes or removes one distribution, a look for another by its name, and a list of them, can fail.
   A list that failed is asked again, and whether an environment is still there is told by its own disk file.
 - **Hyper-V** gives each a virtual machine of its own (`hyperv.ts`), with Debian's cloud image as its system, pinned by its digest, and the same `start.pl` inside it.
-  The driver reaches a machine with Windows' own `ssh.exe` over the socket Hyper-V has between Windows and each machine, so one with no network has a way in and no other computer has.
+  The driver reaches a machine over the socket Hyper-V has between Windows and each machine, so one with no network has a way in and no other computer has.
+  It does so with the `ssh.exe` of Git for Windows, never Windows' own:
+  that one (9.5) can wait for good after a command's end, when input for the command arrives at that moment.
   Its key is made for that machine alone and goes with it.
   Its network is Hyper-V's Default Switch, which a Windows Server does not have; there `WORKENV_HYPERV_SWITCH` names one, or `open` is refused by its field.
   A network that hands out no address holds a start up for 30 seconds, and the environment then starts without one.
@@ -88,7 +90,7 @@ A command has a session of its own inside, since WSL ends the rest of a session 
 The lease of an environment starts when it is ready, and one that nobody finished getting ready ends by itself.
 
 A program on Windows cannot run the driver's shell script, and ending a Node program leaves what it started.
-So the exec face of these two is also called (`ExecFace`): it names the one program to start, `wsl.exe` or `ssh.exe`, and whose failure its end was.
+So the exec face of these two is also called (`ExecFace`): it names the one program to start, `wsl.exe` or Git's `ssh.exe`, and whose failure its end was.
 `wsl.exe` ends its own failures with -1, which no command in a Linux can, so such an end is always the provider's and the same command may be tried again.
 
 ## In the app
@@ -355,7 +357,8 @@ The driver's checks let the actors run between choices only until their promise 
 Rules over values with no useful limit are property tests with a fixed seed:
 
 - an image's layers give the folder the specification describes (`windowsImage.bounded.test.ts`);
-- a command's words and variables arrive as they were given, through WSL, ssh, git and the file that stands in for `bash` (`launchWords.integration.test.ts`);
+- a command's words and variables arrive as they were given, through WSL, ssh, git and the file that stands in for `bash`
+  (`launchWords.integration.test.ts`; on Windows `windowsLinux.integration.test.ts`);
 - a path inside names one file on Windows and that file names it back,
   and a file tool reaches the file Linux would find by the words it was given (`src/core/environments/insidePaths.bounded.test.ts`).
 

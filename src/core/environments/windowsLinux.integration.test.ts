@@ -2,8 +2,11 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
+import type { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { awkwardWord } from "../../../tests/helpers/awkwardWords";
+import { mulberry32 } from "../../../tests/helpers/generatedCalls";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { CONTAINER_RUNTIMES, isWindowsRuntime } from "../../shared/runsIn";
 import { configureGitRoute, hostEnv } from "../hostEnv";
@@ -14,7 +17,7 @@ import { git } from "../workspace/git";
 import { configureInsideCopies } from "../workspace/insideCopy";
 import { makeTaskClone, syncTaskClone } from "../workspace/taskClone";
 import { insidePath } from "./insidePaths";
-import { TaskEnvironments } from "./taskEnvironments";
+import { type InsideTask, TaskEnvironments } from "./taskEnvironments";
 
 /**
  * A task on a Windows PC whose commands run in a Linux, from open to close,
@@ -137,6 +140,25 @@ describe.skipIf(process.platform !== "win32" || !RUNTIME)("a task in a Windows P
     const long = "x".repeat(7_500);
     expect(await run(`printf %s '${long}' | wc -c`)).toMatch(/^\s*7500\s*$/);
     expect(await run("pwd", join(cwd, ".git"))).toBe(`${insidePath(cwd)}/.git\n`);
+  });
+
+  // docs/worker-environments.md, "The exec face": a command's words and variables reach it as given.
+  // Formal verification (property test): `launchWords.integration.test.ts` names the rule, and what
+  // only Windows can show is here: how its programs join and split a command line. Seed 18979.
+  it("gives a command its words and values, when Windows itself starts it", async () => {
+    const rng = mulberry32(18979);
+    const word = () => awkwardWord(rng);
+    const inside = (await here.insideOf(TASK)) as InsideTask;
+    const one = async () => {
+      const values = { FIRST: word(), SECOND: word() };
+      const words = Array.from({ length: 1 + Math.floor(rng() * 5) }, word);
+      const said = 'printf "%s\\0" "$FIRST" "$SECOND" "$@"';
+      const { child, ended } = await inside.exec(["/bin/sh", "-c", said, "me", ...words], values);
+      child.stdin?.end();
+      const [out] = await Promise.all([text(child.stdout as Readable), ended]);
+      expect(out.split("\0").slice(0, -1)).toEqual([...Object.values(values), ...words]);
+    };
+    for (let turn = 0; turn < 20; turn++) await Promise.all([one(), one(), one()]);
   });
 
   it("has the network its project allows, with an address and a way out", async () => {

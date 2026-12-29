@@ -8,7 +8,8 @@ import { guestCommand } from "../../worker-environments/drivers/windows/root.ts"
 import { wslLaunch } from "../../worker-environments/drivers/windows/wsl.ts";
 import type { Launch, Launcher } from "../../worker-environments/lib/client.ts";
 import { gitAddressThrough } from "../../worker-environments/lib/git.ts";
-import { mulberry32, pick } from "../helpers/generatedCalls";
+import { awkwardWord } from "../helpers/awkwardWords";
+import { mulberry32 } from "../helpers/generatedCalls";
 import { scratchDir } from "../helpers/scratchDirs";
 
 // Formal verification (property test), intent: the standard the plan of INF-18770 asks for
@@ -19,23 +20,21 @@ import { scratchDir } from "../helpers/scratchDirs";
 // Property, not bounded: words have no length limit. Seed 18979; 400 commands through WSL's and ssh's
 // words, 60 of them through a real shell, 40 git addresses and 20 commands through the real script.
 // Each varies the words' quotes, spaces, line breaks, dollars, backslashes, empties and other letters.
-// Not reached: how Windows joins and splits a program's words, which the conformance kit's own runs on
-// Windows cover, and Git Bash's rewriting of paths, which `windowsLinux.integration.test.ts` does.
+// Not reached: how Windows joins and splits a program's words, and Git Bash's rewriting of paths, which
+// `windowsLinux.integration.test.ts` tries on a real Windows with the same made-up words.
 
 // Integration budget (docs/test-cohorts.md): some 160 short real processes.
 vi.setConfig({ testTimeout: 60_000 });
 
-const WORDS = [
-  ...["plain", "", " two  words ", "it's", '"quoted"', "$HOME", "`id`", "$(id)", "a\\b\\"],
-  ...["%PATH%", "%s", "!", "*", "~", "#", "-n", "--", "line\nbreak", "\n", "日本 é", "a;b|c&d>e"],
-];
-const wordFrom = (rng: () => number) =>
-  Array.from({ length: Math.floor(rng() * 4) }, () => pick(rng, WORDS)).join("");
 const wordsFrom = (rng: () => number, most: number) =>
-  Array.from({ length: 1 + Math.floor(rng() * most) }, () => wordFrom(rng));
+  Array.from({ length: 1 + Math.floor(rng() * most) }, () => awkwardWord(rng));
 
 const NAMES = ["PATH", "LD_PRELOAD", "TOKEN", "IFS"];
-const REACHES = { vm: "0a1b", key: "C:\\keys\\one two" };
+const REACHES = {
+  ssh: "C:\\Program Files\\Git\\usr\\bin\\ssh.exe",
+  vm: "0a1b",
+  key: "C:\\keys\\one two",
+};
 const LAUNCHES: Record<string, (whose: "task", ...rest: Parameters<Launcher>) => Launch> = {
   wsl: (whose, ...rest) => wslLaunch("0a1b", whose, ...rest),
   hyperv: (whose, ...rest) => {
@@ -68,7 +67,7 @@ describe.skipIf(process.platform === "win32")(
       for (let turn = 0; turn < 400; turn++) {
         const command = wordsFrom(rng, 5);
         const values = Object.fromEntries(
-          NAMES.filter(() => rng() < 0.5).map((name) => [name, `secret ${wordFrom(rng)}`]),
+          NAMES.filter(() => rng() < 0.5).map((name) => [name, `secret ${awkwardWord(rng)}`]),
         );
         const { args, env } = launch("task", command, values);
         for (const value of Object.values(values)) {
@@ -155,8 +154,8 @@ process.exitCode = spawnSync(command, args, { env, stdio: "inherit" }).status;\n
       const rng = mulberry32(18979);
       await Promise.all(
         Array.from({ length: 20 }, async () => {
-          const said = wordFrom(rng);
-          const author = rng() < 0.5 ? undefined : `Ann "${wordFrom(rng)}" O'Hara`;
+          const said = awkwardWord(rng);
+          const author = rng() < 0.5 ? undefined : `Ann "${awkwardWord(rng)}" O'Hara`;
           const command = `printf '%s\\0' "$PWD" "\${GIT_AUTHOR_NAME-none}" "$GIT_CONFIG_PARAMETERS" "\${INFINITARY_ENTER_COMMAND-none}" '${said.replaceAll("'", "'\\''")}'; exit 37`;
           const child = spawn("bash", [enter, "-c", command], {
             cwd,
