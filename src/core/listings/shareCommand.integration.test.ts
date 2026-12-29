@@ -30,7 +30,7 @@ import { APP_GIT_IDENTITY } from "../workspace/git";
 import { RepoRegistry } from "../workspace/repoRegistry";
 import { type TaskShare, taskShare } from "./shareCommand";
 import { SharedCopies } from "./sharedCopies";
-import { SharedCopyStore } from "./sharedCopyStore";
+import { keptId, SharedCopyStore } from "./sharedCopyStore";
 import { ShareGitHub } from "./shareGitHub";
 import { shareStrip } from "./shareStrip";
 
@@ -364,7 +364,7 @@ describe("the share card and its click", () => {
  */
 describe("a new version of an item already shared", () => {
   const OWN = { kind: "panel" as const, id: "clock" };
-  const send = (folder: string, more: { item?: string; sharesKept?: boolean } = {}) =>
+  const send = (folder: string, more: { item?: string; sharesKept?: string[] } = {}) =>
     share.draft({
       folder,
       name: "Tokyo clock",
@@ -413,22 +413,39 @@ describe("a new version of an item already shared", () => {
     expect(asks()).toHaveLength(1);
   });
 
-  it("holds back what the captain kept to themself until they say it may go out", async () => {
+  it("holds back each change the captain kept to themself until they say that one may go out", async () => {
     const folder = await sharedOnce();
     const secret = "// Office hours follow my own calendar.\n";
-    appendFileSync(join(workspace, OWN.id, "panel.tsx"), secret);
-    const seen = (await copies.view(false)).items[0]?.copy?.yours?.seen ?? "";
-    expect(await copies.change({ act: "keep", item: OWN, seen })).toEqual({ done: true });
+    const other = "// The clock greets me by name.\n";
+    for (const line of [secret, other]) {
+      appendFileSync(join(workspace, OWN.id, "panel.tsx"), line);
+      const seen = (await copies.view(false)).items[0]?.copy?.yours?.seen ?? "";
+      expect(await copies.change({ act: "keep", item: OWN, seen })).toEqual({ done: true });
+    }
     const manifest = JSON.parse(readFileSync(join(folder, "manifest.json"), "utf8"));
     writeFileSync(join(folder, "manifest.json"), JSON.stringify({ ...manifest, version: "1.1.0" }));
-    appendFileSync(join(folder, "panel.tsx"), secret);
+    const source = readFileSync(join(folder, "panel.tsx"), "utf8");
+    writeFileSync(join(folder, "panel.tsx"), source + secret + other);
     const refused = await send(folder);
     expect(refused.refused).toBe("refused");
     expect(refused.text).toContain("keeps this change to themself");
-    expect(refused.text).toContain("panel.tsx");
-    const meant = await send(folder, { sharesKept: true });
+    expect(refused.text).toContain('panel.tsx: "// Office hours follow my own calendar."');
+    const names = [...(refused.text ?? "").matchAll(/--share-kept ([0-9a-f]+-[0-9a-f]+)/g)].map(
+      ([, name]) => name as string,
+    );
+    expect(names).toHaveLength(2);
+
+    // A yes to the first is no yes to the second, which the draft still holds.
+    const one = await send(folder, { sharesKept: names.slice(0, 1) });
+    expect(one.refused).toBe("refused");
+    expect(one.text).toContain("The clock greets me by name.");
+    expect(one.text).not.toContain("Office hours");
+
+    // Without the second's line the draft goes out, and the second stays kept past the click.
+    writeFileSync(join(folder, "panel.tsx"), source + secret);
+    const meant = await send(folder, { sharesKept: names });
     expect(meant.refused).toBeUndefined();
     expect((await click(meant.data?.ask)).ok).toBe(true);
-    expect(copies.linkedShare(OWN)?.kept).toEqual([]);
+    expect(copies.linkedShare(OWN)?.kept.map(keptId)).toEqual(names.slice(1));
   });
 });

@@ -33,7 +33,12 @@ import {
   stateName,
 } from "./ownCopy";
 import type { ShareHost } from "./shareCommand";
-import type { CopyReading, SharedCopyLink, SharedCopyStore } from "./sharedCopyStore";
+import {
+  type CopyReading,
+  keptId,
+  type SharedCopyLink,
+  type SharedCopyStore,
+} from "./sharedCopyStore";
 import { shareMarker } from "./shareFromApp";
 import type { SharedCommit, ShareGitHub } from "./shareGitHub";
 
@@ -74,8 +79,8 @@ type Items = Awaited<ReturnType<ShareHost["items"]>>;
 
 /** What a share of an item that already has a shared copy must know (`shareDraft.ts`, `shareFromApp.ts`). */
 export type LinkedShare = Pick<SharedCopyLink, "listing" | "repository" | "kept"> & {
-  /** The shared copy's own changes the person's copy lacks, as last read. */
-  theirs: CopySide | undefined;
+  /** The shared copy's own changes the person's copy lacks, as last read, and the page that shows them whole. */
+  theirs: (CopySide & { compare: string }) | undefined;
 };
 
 export class SharedCopies {
@@ -91,21 +96,25 @@ export class SharedCopies {
   /** At a start: every share the app sent before it kept links, and any whose click the app never finished noting. */
   async fill(): Promise<void> {
     const items = await this.parts.items();
-    for (const { id, delivery } of this.parts.tasks.withShareAsks()) {
-      const sent = (delivery?.writeAsks ?? [])
-        .filter((ask): ask is ForgeWriteAsk => "share" in ask && ask.share?.change === "list")
-        .filter((ask) => ask.outcome?.kind === "answered")
-        .sort((a, b) => a.at - b.at);
-      for (const ask of sent) {
-        const share = ask.share as ShareAskFacts;
-        const known = this.parts.store.get(share.listing.id);
-        if (known && known.at >= ask.at) continue;
-        const item = share.own?.item ?? this.askedFor(id, share, items);
-        const place = item && this.placeOf(items, item);
-        if (!item || !place) continue;
-        const own = share.own?.state ?? (await ownAt(place, ask.at));
-        this.link(item, share, ask.at, own);
-      }
+    const sent = this.parts.tasks
+      .withShareAsks()
+      .flatMap(({ id, delivery }) =>
+        (delivery?.writeAsks ?? [])
+          .filter((ask): ask is ForgeWriteAsk => "share" in ask && ask.share?.change === "list")
+          .filter((ask) => ask.outcome?.kind === "answered")
+          .map((ask) => ({ taskId: id, at: ask.at, share: ask.share as ShareAskFacts })),
+      )
+      .sort((a, b) => b.at - a.at);
+    // Newest first, and one for an item: an older share may be of a listing the item has since left.
+    const settled = new Set<string>();
+    for (const { taskId, at, share } of sent) {
+      const item = share.own?.item ?? this.askedFor(taskId, share, items);
+      const place = item && this.placeOf(items, item);
+      if (!item || !place || settled.has(place.path)) continue;
+      settled.add(place.path);
+      const known = [this.parts.store.get(share.listing.id), this.linkOf(item)];
+      if (known.some((link) => link && link.at >= at)) continue;
+      this.link(item, share, at, share.own?.state ?? (await ownAt(place, at)));
     }
     await this.matchNames(items);
   }
@@ -134,6 +143,8 @@ export class SharedCopies {
     if (!repository || !files || !commit) return;
     const known = this.parts.store.get(listing.id);
     const same = known?.item === item.id && known.kind === item.kind ? known : undefined;
+    // What they keep to themself stays with the item, whichever listing it goes out under.
+    const kept = this.linkOf(item)?.kept ?? [];
     const shared = Object.fromEntries(files.map(({ path, blob }) => [path, blob]));
     this.parts.store.put({
       listing: listing.id,
@@ -147,7 +158,7 @@ export class SharedCopies {
       ...(listing.folder ? { folder: listing.folder } : {}),
       own,
       shared: { commit, files: shared },
-      kept: share.sharesKept ? [] : (same?.kept ?? []),
+      kept: kept.filter((change) => !share.sharesKept?.includes(keptId(change))),
       ...(landed === undefined
         ? {}
         : {
@@ -441,7 +452,12 @@ export class SharedCopies {
       listing,
       repository,
       kept,
-      theirs: theirs?.length ? theirSide(link, theirs) : undefined,
+      theirs: theirs?.length
+        ? {
+            ...theirSide(link, theirs),
+            compare: `https://github.com/${repository}/compare/${link.shared.commit}...${link.reading?.commit}`,
+          }
+        : undefined,
     };
   }
 

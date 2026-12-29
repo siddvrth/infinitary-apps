@@ -110,8 +110,8 @@ export type ShareAskFacts = {
    * (`sharedCopyStore.ts`), null in a workspace that has no commit yet.
    */
   own?: { item: ShareItem; state: CopyState | null };
-  /** The person said a change kept to themself may go out after all, so nothing is held back any more. */
-  sharesKept?: true;
+  /** The changes kept to themself that the person said may go out after all and these files hold, each by its `keptId`. */
+  sharesKept?: string[];
   /** `list` publishes a new item or version; `withdraw` only takes a listing back. */
   change: "list" | "withdraw";
   /** The GitHub account it is published under, as its login. */

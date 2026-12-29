@@ -13,7 +13,7 @@ The files of each saved state stay in the personal workspace's git,
 held by `refs/shared-copies/<tree>`.
 An older build reads neither the table nor the refs,
 so the saved-data format revision stays.
-A share kept on a task may also hold `own` and `sharesKept`,
+A share kept on a task may also hold `own` and `sharesKept` (the kept changes it lets out, each by `keptId`),
 which an older build ignores.
 `own.state` is null for a share made before the workspace's first commit,
 and the next read of GitHub saves the person's files then.

@@ -76,7 +76,7 @@ function linkedConstraints(
     ...(theirs
       ? [
           free(
-            `The shared copy has changes on GitHub that the captain's copy lacks, in ${theirs.files.join(", ")}. Keep them in the new version, and say on your card what they are.`,
+            `The shared copy has changes on GitHub that the captain's copy lacks, in ${theirs.files.join(", ")}${theirs.moreFiles > 0 ? ` and ${theirs.moreFiles} more` : ""}. ${theirs.compare} shows them whole. Keep them in the new version, and say on your card what they are.`,
           ),
         ]
       : []),

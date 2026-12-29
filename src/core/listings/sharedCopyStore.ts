@@ -29,6 +29,10 @@ const keptChangeSchema = z.object({
 /** A change of the person's own they chose to keep to themself, which later versions leave out. */
 export type KeptChange = z.infer<typeof keptChangeSchema>;
 
+/** Names one kept change to the crewmate drafting a version, and in the share that lets it out. */
+export const keptId = ({ from, to }: Pick<KeptChange, "from" | "to">): string =>
+  `${from.slice(0, 7)}-${to.slice(0, 7)}`;
+
 const readingSchema = z.object({
   at: z.number(),
   /** The default branch's commit then, and the shared folder's files at it. */

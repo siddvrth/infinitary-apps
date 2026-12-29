@@ -63,7 +63,10 @@ A listing's file gains no field for it.
 **Where a link comes from**, strongest first:
 
 - a share the app sent, which names the item the draft was made from and that item's files then.
-  A start also links every share kept on a task from before links were, by the task's marker, with the item's files as the workspace's git held them when the share was kept;
+  A start also links every share kept on a task from before links were,
+  by the task's marker,
+  with the item's files as the workspace's git held them when the share was kept,
+  taking only each item's newest share;
 - the person's choice in Mine, for a listing of theirs no item matches: which item it belongs to, or none of them, and Unlink takes the choice back;
 - the item's own id, when a listing of theirs carries it.
 
@@ -89,21 +92,24 @@ The same line and what changed are on the item's page.
 **What changed** opens in words, never as the lines of a file, which may be too many to read:
 
 - for the person's own copy, the message of each workspace commit that touched it, which is the report of the turn that made it, with that task;
-- for the shared copy, the first line of each commit's message in its folder, with its author and a link to it.
+- for the shared copy, the first line of each commit's message in its folder, with its author, its day and a link to it.
 
 The changed files are named under them, and a change nothing describes says so.
 
 **Keep to myself** moves only the person's own saved state forward, to the state its line described; one that changed again meanwhile is refused.
 The link keeps what was kept,
-and a later draft whose files carry a line that change brought is refused until the crewmate takes it out,
-or the person says to share it after all (`--share-kept`;
+and a later draft whose files carry a line that change brought is refused, naming the change and those lines,
+until the crewmate takes them out,
+or the person says to share it after all (`--share-kept` with the change's name;
 `src/core/listings/keptChanges.ts`).
+Only a named change the draft holds goes out at the click; every other one stays kept.
 A line a kept change took away, and a file that is not text, are not held back.
 
 **Reading GitHub**: each shared repository is read at most once a day in the background, and when Mine opens or a listing is matched, through the person's github.com sign-in.
 It is found by its number, so a renamed one is followed.
 A read that fails leaves the last answer standing with its age and says why: no sign-in, a repository that is gone, or no answer.
 Before a first answer nothing is called in step.
+Where the person's own copy has no saved state or cannot be read, the line says it could not be compared.
 Changes other people proposed on GitHub that touch the item's folder show as a count that links to them, and are handled there.
 
 An added copy of the person's own item says so in Added, beside Remove.
@@ -114,7 +120,7 @@ An added copy of the person's own item says so in Added, beside Remove.
 
 - `list` names the person's own panels and runbooks with their folders.
 - `check --folder <path>` says what stops a share, without GitHub.
-- `draft --folder <path> --name <name> --description <line> --license <id> [--repository <name>] [--public <word>] [--item <id>] [--share-kept]` checks the files and keeps the share for the click.
+- `draft --folder <path> --name <name> --description <line> --license <id> [--repository <name>] [--public <word>] [--item <id>] [--share-kept <change>]` checks the files and keeps the share for the click.
   It refuses a second listing for an item that already has one, naming the id to use.
   `--item` names which of the person's own items the folder was copied from, for a share no Settings press started.
 - `withdraw <id>` keeps taking a listing back for the click.

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileIn, type ItemPlace, isStamped, withoutStamp } from "./ownCopy";
+import { cutText } from "@shared/textCut";
+import { CHANGE_WORDS_MAX, fileIn, type ItemPlace, isStamped, withoutStamp } from "./ownCopy";
 import type { KeptChange } from "./sharedCopyStore";
 
 /**
@@ -14,17 +15,23 @@ const TELLING_CHARS = 4;
 
 const lines = (text = ""): Set<string> => new Set(text.split("\n").map((line) => line.trim()));
 
-/** The kept changes a draft would publish, each by its files. */
+/** Lines a refusal quotes from one file before it only counts the rest. */
+const KEPT_LINES_SHOWN = 5;
+
+/** A kept change a draft would publish, with the lines of it each file holds. */
+export type HeldChange = { change: KeptChange; files: { path: string; lines: string[] }[] };
+
+/** Each kept change a draft would publish. */
 export async function keptInDraft(
   place: ItemPlace,
   kept: readonly KeptChange[],
   draftFolder: string,
   /** One file as the shared copy has it now. */
   shared: (path: string) => Promise<string | undefined>,
-): Promise<{ change: KeptChange; files: string[] }[]> {
-  const found: { change: KeptChange; files: string[] }[] = [];
+): Promise<HeldChange[]> {
+  const found: HeldChange[] = [];
   for (const change of kept) {
-    const files: string[] = [];
+    const files: HeldChange["files"] = [];
     for (const path of change.files) {
       const drafted = await readFile(join(draftFolder, path), "utf8").catch(() => undefined);
       if (drafted === undefined) continue;
@@ -35,9 +42,20 @@ export async function keptInDraft(
       const brought = [...lines(await fileIn(place, change.to, path))].filter(
         (line) => line.length >= TELLING_CHARS && !was.has(line) && !out.has(line),
       );
-      if (brought.some((line) => goes.has(line))) files.push(path);
+      const held = brought.filter((line) => goes.has(line));
+      if (held.length > 0) files.push({ path, lines: held });
     }
     if (files.length > 0) found.push({ change, files });
   }
   return found;
+}
+
+/** One file's held lines, as a refusal quotes them. */
+export function heldLines({ path, lines }: HeldChange["files"][number]): string {
+  const shown = lines
+    .slice(0, KEPT_LINES_SHOWN)
+    .map((line) => JSON.stringify(cutText(line, CHANGE_WORDS_MAX)));
+  const more = lines.length - shown.length;
+  // i18n-exempt: served to the crewmate as the share command's refusal
+  return `${path}: ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
 }

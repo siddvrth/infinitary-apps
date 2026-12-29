@@ -46,8 +46,8 @@ export type DraftInput = {
   meantPublic: readonly string[];
   /** The captain's own item it is a copy of, where neither its id nor the task says. */
   item?: string;
-  /** The captain said a change they kept to themself may go out. */
-  sharesKept?: boolean;
+  /** The changes kept to themself that the captain said may go out, each by its `keptId`. */
+  sharesKept?: string[];
 };
 
 export type DraftHost = {

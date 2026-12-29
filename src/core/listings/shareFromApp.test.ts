@@ -67,7 +67,13 @@ describe("Share on a row in Settings", () => {
           changes: [{ words: "The clock shows my office hours.", at: 1 }],
         },
       ],
-      theirs: { files: ["manifest.json"], moreFiles: 0, changes: [], moreChanges: 0 },
+      theirs: {
+        files: ["manifest.json"],
+        moreFiles: 3,
+        changes: [],
+        moreChanges: 0,
+        compare: "https://github.com/octo/clocks/compare/a1...b2",
+      },
     };
     const first = world(true, linked);
     await first.press();
@@ -76,7 +82,7 @@ describe("Share on a row in Settings", () => {
       "octo-tokyo-clock, from octo/clocks",
       `--item ${OWN.id}`,
       "The clock shows my office hours. (panel.tsx)",
-      "on GitHub that the captain's copy lacks, in manifest.json",
+      "on GitHub that the captain's copy lacks, in manifest.json and 3 more. https://github.com/octo/clocks/compare/a1...b2 shows them whole.",
     ])
       expect(brief).toContain(words);
     const second = world(true, linked);

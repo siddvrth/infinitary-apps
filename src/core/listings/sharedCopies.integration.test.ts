@@ -145,21 +145,21 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-/** The share sent before the app kept links, as its task's record holds it. */
-function sharedBefore(): void {
-  seedTask(tasks, { id: "share", title: "Share Tokyo", status: "running" });
-  tasks.replaceMarkers("share", [shareMarker(CLOCK)], "host");
-  tasks.delivery.keepWriteAsk("share", {
-    id: "ask-1",
-    at: now,
-    sentAt: now,
+/** A share sent before the app kept links, as its task's record holds it. */
+function sharedBefore(id = "share", at = now, share = facts(first)): void {
+  seedTask(tasks, { id, title: "Share Tokyo", status: "running" });
+  tasks.replaceMarkers(id, [shareMarker(CLOCK)], "host");
+  tasks.delivery.keepWriteAsk(id, {
+    id: `ask-${id}`,
+    at,
+    sentAt: at,
     service: "github",
     account: String(AUTHOR.id),
     calls: [],
-    share: facts(first),
+    share,
     outcome: { kind: "answered", status: 201, requestId: null },
   } as never);
-  tasks.close("share", { status: "done", reason: "finished", actor: "crewmate" } as never);
+  tasks.close(id, { status: "done", reason: "finished", actor: "crewmate" } as never);
 }
 
 describe("a panel shared under another name before links were kept", () => {
@@ -246,10 +246,32 @@ describe("what moves the link", () => {
       writeFileSync(join(dir, "panel.tsx"), text);
       const place = { workspaceDir: workspace, path: "tokyo-clock", kind: "panel" as const };
       const held = await keptInDraft(place, link?.kept ?? [], dir, async () => "shared\n");
-      return held.map(({ files }) => files);
+      return held.map(({ files }) => files.map(({ path }) => path));
     };
     expect(await drafted("shared\nown, with seconds\n")).toEqual([["panel.tsx"]]);
     expect(await drafted("shared\nand a date\n")).toEqual([]);
+  });
+
+  // A first share the registry turned down keeps its answered ask, which must not take the item back.
+  it("stays on the item's newest listing over a restart, with what was kept", async () => {
+    const renamed = (commit: string) => {
+      const more = facts(commit);
+      return { ...more, listing: { ...more.listing, id: "tokyo-time" } } as ShareAskFacts;
+    };
+    sharedBefore("turned-down", now - DAY);
+    await copies.fill();
+    panel("own, with seconds\n");
+    await turn(REPORT);
+    const seen = (await open())?.copy?.yours?.seen ?? "";
+    expect(await copies.change({ act: "keep", item: CLOCK, seen })).toEqual({ done: true });
+    sharedBefore("renamed", now, renamed(first));
+    await copies.fill();
+    await copies.fill();
+    expect(copies.linkedShare(CLOCK)).toMatchObject({
+      listing: "tokyo-time",
+      kept: [{ files: ["panel.tsx"], changes: [{ words: HEADLINE }] }],
+    });
+    expect(store.get(LISTED)).toBeUndefined();
   });
 
   it("levels both copies when a share goes out", async () => {

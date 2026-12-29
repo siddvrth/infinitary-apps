@@ -13,8 +13,8 @@ import { fencedAnswer } from "@shared/outsideData";
 import type { WriteAskOutcome } from "@shared/writeAsk";
 import { isRegistryComment } from "../../../scripts/registry/rules.mjs";
 import { copyPlainTree } from "../plugins/pluginSource";
+import { type HeldChange, heldLines, keptInDraft } from "./keptChanges";
 import { type PanelPreviewer, savePanelPreviews } from "./panelPreview";
-import { keptInDraft } from "./keptChanges";
 import { checkShare, refusalLines } from "./shareCheck";
 import {
   type Drafted,
@@ -25,7 +25,7 @@ import {
   itemIn,
 } from "./shareDraft";
 import type { SharedCopies } from "./sharedCopies";
-import type { KeptChange } from "./sharedCopyStore";
+import { type KeptChange, keptId } from "./sharedCopyStore";
 import type { ShareGitHub } from "./shareGitHub";
 import { listingBranch } from "./sharePublish";
 import { textAt } from "./shareTree";
@@ -339,9 +339,11 @@ async function draftLinked(
           listing.folder ? `${listing.folder}/${path}` : path,
         )
       : undefined;
-  const held = input.sharesKept
-    ? []
-    : await keptInDraft(from.place, linked?.kept ?? [], files, inShared);
+  const found = await keptInDraft(from.place, linked?.kept ?? [], files, inShared);
+  const named = ({ change }: HeldChange) => input.sharesKept?.includes(keptId(change)) ?? false;
+  const held = found.filter((one) => !named(one));
+  // Only what this draft holds goes out, so a change named and left out of it stays kept.
+  const sharesKept = found.filter(named).map(({ change }) => keptId(change));
   if (held.length > 0) {
     await rm(share.dir, { recursive: true, force: true });
     return {
@@ -349,7 +351,7 @@ async function draftLinked(
         // i18n-exempt: served to the crewmate as the share command's refusal
         why: `The captain keeps this change to themself, and the draft holds it: ${keptWords(change)}`,
         // i18n-exempt: served to the crewmate as the share command's refusal
-        fix: `Leave its lines out of your copy of ${files.join(", ")}. Only when the captain says in their own words that it may go out, draft with --share-kept.`,
+        fix: `Take these lines out of your copy: ${files.map(heldLines).join("; ")}. A line your copy needs for something else passes once it is written another way. Only when the captain says in their own words that this change may go out, draft with --share-kept ${keptId(change)}.`,
       })),
     };
   }
@@ -357,7 +359,7 @@ async function draftLinked(
     share: {
       ...share,
       own: { item: from.item, state: from.state },
-      ...(input.sharesKept ? { sharesKept: true as const } : {}),
+      ...(sharesKept.length > 0 ? { sharesKept } : {}),
     },
   };
 }
