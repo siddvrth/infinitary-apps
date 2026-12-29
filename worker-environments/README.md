@@ -356,6 +356,7 @@ The kit needs git here, and inside an image with a shell, git and either BusyBox
 For a driver of virtual machines, `--vm-image` names the machine's image and `--os macos` says it is a macOS guest.
 `--beside-vm-image` and `--open-network` are for a computer with room for one such guest, and for a guest that starts slowly without a network; `kit/run.ts` says what each changes.
 It prints a report, `--report PATH` writes it to a file, and it exits with 1 when a check failed.
+A check fails when it has not ended after ten minutes.
 
 | Level | What it holds |
 | --- | --- |
