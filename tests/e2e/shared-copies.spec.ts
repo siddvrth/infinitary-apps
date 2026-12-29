@@ -180,7 +180,9 @@ test("Mine says which copy of a shared panel is ahead, and what changed in words
     commitTurn(workspace, "The clock shows the date.");
     const invite = await page.evaluate(() => window.infinitary.devices.invite({ kind: "mac" }));
     const view = await launchApp({ env: { INFINITARY_DEVICE_NAME: "MacBook Air" } });
-    closers.push(() => view.close());
+    closers.push(async () => {
+      await view.close();
+    });
     await joinByLink(view.page, invite.link);
     await expect(view.page.locator("[data-remote-control]")).toHaveAttribute(
       "data-remote-control",

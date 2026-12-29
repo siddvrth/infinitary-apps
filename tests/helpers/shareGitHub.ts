@@ -277,7 +277,7 @@ export class ShareGitHubStandIn {
     const [, id, inside = ""] = /^\/repositories\/(\d+)(\/.+)$/.exec(path) ?? [];
     if (id) {
       const found = [...this.repos].find(([, repo]) => repo.id === Number(id))?.[0];
-      return (found && this.inside(found, inside, url.searchParams)) ?? none;
+      return found ? (this.inside(found, inside, url.searchParams) ?? none) : none;
     }
     const [, owner, name, rest = ""] = /^\/repos\/([^/]+)\/([^/]+)(\/.*)?$/.exec(path) ?? [];
     const fullName = `${owner}/${name}`;

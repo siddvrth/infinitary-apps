@@ -97,7 +97,11 @@ async function openMine(view: () => CopiesView) {
     return { ok: true };
   });
   bridge.answer("inf:settings:listings:find", (ask) => foundIn(LIST, ask));
-  bridge.answer("inf:settings:listings:look", (id) => aboutIn(LIST, id));
+  bridge.answer("inf:settings:listings:look", (id) => ({
+    state: "refused",
+    why: "unfetched",
+    about: aboutIn(LIST, id),
+  }));
   bridge.answer("inf:settings:listings:copies", view);
   await openSize();
   await openWindow(bridge);
