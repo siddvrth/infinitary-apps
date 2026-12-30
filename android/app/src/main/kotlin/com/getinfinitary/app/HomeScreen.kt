@@ -1246,7 +1246,7 @@ internal fun CardPage(
     // while the chrome is hidden its words run the end zone further, over which its bottom edge rises with the row.
     val chrome = LocalHomeChrome.current
     val tucked = shown && chrome?.beside == true
-    TellsChromeScroll(chrome, tucked && !showsBack, scroll, density)
+    TellsChromeScroll(chrome, card.id, tucked && !showsBack, scroll, density)
     val endZone = tucked && chrome?.overRow == true
     val rise = if (endZone) chrome!!.edgeRise * chrome.span * density else 0f
     val surface = Modifier.cardSurface(snug, if (rise > 0f) RisenCardShape(PhoneTheme.cardRadius, rise) else RoundedCornerShape(PhoneTheme.cardRadius))

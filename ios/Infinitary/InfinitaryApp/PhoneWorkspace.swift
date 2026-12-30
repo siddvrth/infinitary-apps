@@ -156,10 +156,22 @@ extension EnvironmentValues {
     /// The line under the top bar is out. It follows the bar's own room (`homeTopChanged`), outside the chrome's animation: in
     /// it, the card's top was drawn 40 points past its place and came back.
     private(set) var chromeLineHidden = false
+    /// The card whose words the chrome stepped aside for, until its return ends. The edges' moves scroll only that card: a
+    /// card swiped away while it was read left the return to the next one, which then stood 54 points below its top.
+    @ObservationIgnored private var chromeCard: String?
+    func edgesMoveWords(of id: String) -> Bool { chromeCard == nil || chromeCard == id }
     /// At the end of the words, how far the row and the foot have ridden back in, 0 to 1; it follows the finger.
     private(set) var chromeRide: Double = 0
     /// The rest layout's overflow, read while the chrome shows; the chrome's own moves change what the scroller reads.
     @ObservationIgnored private var restOverflow: Double = 0
+    /// The room the end zone keeps besides while the chrome comes back. The scroller's own inset from the screen's edge, 8
+    /// points while hidden, leaves a step before its height does; and the words move by the top bar's room before the
+    /// scroller is any shorter. With less room than both, words at their end stand past it for that moment, where a change as
+    /// small as a third of a point in the card's height has UIKit pull them back for good.
+    var returnRoom: CGFloat { chromeHidden ? 0 : PhoneTheme.space2 + CGFloat(topLift) }
+    /// The height of the shown card's scroller, and what it was as the chrome last stepped aside.
+    @ObservationIgnored var wordsHeight: CGFloat?
+    @ObservationIgnored private var restHeight: CGFloat?
     /// The bottom row's height and the bottom safe area, which the card's end zone rides over.
     var rowHeight: CGFloat = 0
     var bottomSafe: CGFloat = 0
@@ -321,7 +333,14 @@ extension EnvironmentValues {
             return
         }
         if barHidden != chromeBarHidden { barMovesUntil = CACurrentMediaTime() + chromeSeconds(hiding: hidden) + 0.3 }
-        if hidden { chromeEndRoom = true }
+        if hidden {
+            if !chromeEndRoom { restHeight = wordsHeight }
+            chromeEndRoom = true
+            switch card {
+            case .current(let id), .past(let id): chromeCard = id
+            case nil: chromeCard = nil
+            }
+        }
         chromeMoves += 1
         let move = chromeMoves, ends = CACurrentMediaTime() + chromeSeconds(hiding: hidden)
         withAnimation(chromeAnimation(hiding: hidden), completionCriteria: .removed) {
@@ -338,8 +357,25 @@ extension EnvironmentValues {
     /// A move of the chrome ended, unless a later one took its place.
     private func chromeMoved(_ move: Int) {
         guard move == chromeMoves else { return }
-        if !chromeHidden { chromeEndRoom = false }
         lineFollowsBar()
+        guard !chromeHidden else { return }
+        Task {
+            await wordsHeightRests(during: move)
+            guard move == chromeMoves else { return }
+            chromeEndRoom = false; chromeCard = nil
+        }
+    }
+    /// A return whose first frames were slow is still shortening the scroller once its clock has run out: the room under the
+    /// words leaving then had UIKit pull words at their end back by what was left. Another card, or a line that came or went
+    /// meanwhile, leaves another height than the one before, so a height that stands still for six looks has come to rest too;
+    /// looks, not time, since a stalled main thread moves no frame either.
+    private func wordsHeightRests(during move: Int) async {
+        var last = wordsHeight, looks = 0
+        while move == chromeMoves, looks < 6, let height = wordsHeight, let restHeight, height > restHeight + 0.5 {
+            looks = height == last ? looks + 1 : 0
+            last = height
+            try? await Task.sleep(for: .milliseconds(16))
+        }
     }
     /// The captain's Approve and build on comfortable Apple Pencil input: where the Pencil's move rule puts the message
     /// box (`PhonePencilPlacement`), and when a touch last came down and whether it was the Pencil, so a field's focus
