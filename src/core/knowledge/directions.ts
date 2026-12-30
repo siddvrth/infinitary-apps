@@ -14,6 +14,7 @@ import type { KnowledgeDirectionArgs, KnowledgeDirectionsArgs } from "@shared/kn
 import type { AppDatabase } from "../storage/db";
 import type {
   DirectionAsk,
+  DirectionRevision,
   DirectionRow,
   DirectionWaiting,
   KnowledgeStore,

@@ -814,7 +814,7 @@ export const FIX_MERGE_RULE =
  * The core's catalog path for the `direction` line, as the dispatcher runs
  * it for the first mate (src/core/dispatcher.ts): the line's permission for
  * the wake the agent stamps, where the captain's words for it were heard
- * as the dispatcher sets it (`heardFromActor`), the knowledge service's
+ * and whose click stands behind it as the dispatcher sets them (`heardFromActor`), the knowledge service's
  * change, and the trail's word back to the agent.
  */
 export function bindDirections(agent: FirstmateAgent, knowledge: KnowledgeService): void {
@@ -827,12 +827,12 @@ export function bindDirections(agent: FirstmateAgent, knowledge: KnowledgeServic
     if (channel !== "inf:knowledge:direction:set") throw new Error(`Not a direction: ${channel}`);
     const refusal = actor?.kind === "firstmate" && actionRefusal(ACTIONS.direction, actor);
     if (refusal) throw new Error(refusal);
-    const [change] = heardFromActor(
+    const [change, by] = heardFromActor(
       channel,
-      args as [KnowledgeDirectionChange],
+      args as [KnowledgeDirectionChange, DirectionBy?],
       actor?.kind === "firstmate" ? actor : { kind: "captain" },
     );
-    const changed = knowledge.directions.change(change);
+    const changed = knowledge.directions.change(change, by);
     operations += 1;
     agent.appActionRecorded(`op-${operations}`, "direction", {
       op: changed.op,
