@@ -52,6 +52,9 @@ const WELL_PAST_THE_END = 60_000 + 2 * TIMES.endAfter;
 const GUARD = { INFINITARY_SILENCE_GUARD: String(SPEED) };
 const LABEL = runLabelOf("dev");
 const COMPUTER = "Studio Mac";
+
+/** What the paused server's threads wait for, which come up to 100 seconds into the pause. */
+const LATE_WAITS = `for (const ms of [40000, 65000, 100000]) new (process.getBuiltinModule("node:worker_threads").Worker)("Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, " + ms + "); setInterval(() => {}, 1000)", { eval: true }); 1`;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let standIn: ServiceManagerStandIn | null = null;
@@ -177,7 +180,12 @@ test("a first mate that stays paused is restarted once, and not again within the
     const holder = () =>
       RunMarkerSchema.parse(JSON.parse(readFileSync(join(userDataDir, RUN_MARKER), "utf8"))).pid;
     const pausesOfRun = async (nth: number) =>
-      pausesOf(holder(), await insideOf(() => manager.said(LABEL), nth));
+      {
+        const inside = await insideOf(() => manager.said(LABEL), nth);
+        await inside(LATE_WAITS);
+        await sleep(1_000);
+        return pausesOf(holder(), inside);
+      };
     let pauses: ReturnType<typeof pausesOf> | undefined;
     try {
       await test.step("a crewmate's turn is going as the first mate is paused", async () => {
@@ -368,6 +376,7 @@ test("a computer that runs work is restarted once by its background when it stay
       // Only now that its guard runs: on Linux a program started later would join the server's
       // control group, and be frozen with it.
       const pauses = pausesOf(running.child.pid ?? -1, inside);
+      await inside(LATE_WAITS);
       await sleep(6 * TIMES.beat);
       return { ...running, pauses };
     };
