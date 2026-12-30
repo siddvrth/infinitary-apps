@@ -14,7 +14,7 @@ import type {
   RuntimeEnv,
   RuntimeHost,
 } from "../container/runtimes.ts";
-import { lastLine, output } from "../container/runtimes.ts";
+import { call, lastLine } from "../container/runtimes.ts";
 import { NO_START, type WindowsRuntime } from "./exec.ts";
 import { foundIn, KeptFolders } from "./kept.ts";
 import { powershell } from "./powershell.ts";
@@ -135,7 +135,7 @@ export class Wsl implements WindowsRuntime {
   }
 
   #call(args: readonly string[]): Promise<Output> {
-    return output("wsl.exe", args, () => this.#spawnEnv());
+    return call("wsl.exe", args, () => this.#spawnEnv());
   }
 
   async host(): Promise<RuntimeHost> {
@@ -240,7 +240,7 @@ export class Wsl implements WindowsRuntime {
     const words = ["query", REGISTRY, "/s", "/f", name, "/d", "/e"];
     const deadline = Date.now() + START_MS;
     for (;;) {
-      const { stdout } = await output("reg.exe", words, () => this.#spawnEnv());
+      const { stdout } = await call("reg.exe", words, () => this.#spawnEnv());
       const id = /\\\{([0-9a-f-]{36})\}\s/i.exec(stdout)?.[1];
       if (id) return id;
       if (Date.now() > deadline) throw providerFailed("WSL kept no such distribution", true);
@@ -370,7 +370,7 @@ export class Wsl implements WindowsRuntime {
 
   async #run(id: string, whose: For, script: string, args: readonly string[]): Promise<Output> {
     const launch = wslLaunch(id, whose, shell(script, args), {});
-    const ran = await output(launch.command, launch.args, () => this.#spawnEnv(launch.env));
+    const ran = await call(launch.command, launch.args, () => this.#spawnEnv(launch.env));
     if (NO_START.has(ran.code))
       throw providerFailed(`wsl.exe: ${reasonIn(ran.stdout + ran.stderr)}`, true);
     return ran;

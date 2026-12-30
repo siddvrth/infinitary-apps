@@ -101,7 +101,7 @@
     {
       "name": "worker environments",
       "path": "worker-environments",
-      "about": "The draft standard for the places workers run, its container and Windows drivers and its check kit"
+      "about": "The draft standard for the places workers run, its container, Tart and Windows drivers and its check kit"
     }
   ],
   "outside": [
@@ -183,7 +183,7 @@
     },
     {
       "name": "container runtimes",
-      "about": "Docker, Podman or Apple container, or WSL or Hyper-V on a Windows PC, where the person has one"
+      "about": "Docker, Podman, Apple container or Tart, or WSL or Hyper-V on a Windows PC, where the person has one"
     }
   ],
   "links": [

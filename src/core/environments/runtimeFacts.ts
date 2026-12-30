@@ -1,9 +1,12 @@
-import { backendForProvider, providerEntersContainers } from "@shared/providers";
+import { arch } from "node:os";
+import { backendEnters, backendForProvider } from "@shared/providers";
 import { servedProviderOf } from "@shared/quota";
 import {
   type ContainerRuntime,
+  isGuest,
+  isVirtualMachine,
   isWindowsRuntime,
-  RUNTIME_NAMES,
+  RUNTIME_APPS,
   type RuntimeFact,
   type WindowsRuntime,
 } from "@shared/runsIn";
@@ -15,7 +18,7 @@ import { SaidError } from "../../shared/i18n/saidError";
 import { hostEnv } from "../hostEnv";
 import { hostPlatform } from "../platform";
 import { onSearchPath } from "../userBin";
-import { runtimeOf } from "./containerDriver";
+import { PROGRAMS } from "./containerDriver";
 
 /** How long a runtime's own program may take to say how it is before it counts as not answering. */
 export const FACT_MS = 10_000;
@@ -30,11 +33,16 @@ export async function runtimeFact(
   ask: () => Promise<unknown>,
   env: NodeJS.ProcessEnv = hostEnv(),
   platform = hostPlatform(),
+  processor: string = arch(),
 ): Promise<RuntimeFact> {
   const windows = isWindowsRuntime(runtime);
-  if (windows !== (platform === "win32")) return { runtime, state: "unsupported" };
+  const holds = isGuest(runtime)
+    ? platform === "darwin" && processor === "arm64"
+    : windows === (platform === "win32");
+  if (!holds) return { runtime, state: "unsupported" };
   // Windows has a wsl.exe before WSL is installed, so there only the runtime's own answer says.
-  if (!windows && !onSearchPath(runtime, env, platform)) return { runtime, state: "missing" };
+  if (!windows && !onSearchPath(PROGRAMS[runtime].command, env, platform))
+    return { runtime, state: "missing" };
   let limit: NodeJS.Timeout | undefined;
   const late = new Promise<"stopped">((resolve) => {
     limit = setTimeout(() => resolve("stopped"), FACT_MS);
@@ -59,7 +67,7 @@ export const runtimeFactAmong =
   (runtime) =>
     runtimeFact(runtime, async () => {
       questions.refuseEnded();
-      return runtimeOf(runtime, questions).host();
+      return PROGRAMS[runtime].runtime("", questions).host();
     });
 
 function unready(error: unknown): RuntimeFact["state"] {
@@ -92,8 +100,8 @@ const SETS_UP: Readonly<Record<WindowsRuntime, string>> = {
 const GIVES_ACCESS = asAdministrator(JOINS_GROUP);
 
 /**
- * Refuses a task a container cannot hold, before anything of it is made: a
- * provider whose program cannot work inside it, or a runtime not ready here.
+ * Refuses a task its runtime cannot hold, before anything of it is made: a
+ * provider whose program cannot work there, or a runtime not ready here.
  * Without `environments`, another computer answers for its own runtime.
  */
 export async function refuseUncontained(
@@ -101,26 +109,19 @@ export async function refuseUncontained(
   provider: string | undefined,
   environments: { fact: (runtime: ContainerRuntime) => Promise<RuntimeFact> } | undefined,
 ): Promise<void> {
-  const served = provider && servedProviderOf(provider);
-  if (served && !providerEntersContainers(served, runtime))
-    throw new SaidError(
-      backendForProvider(served) === "claude"
-        ? saidPart("crewmateContainerNoClaude", { runtime: RUNTIME_NAMES[runtime] })
-        : saidPart("crewmateContainerNoAntigravity"),
-    );
+  const kept = provider && backendRefusal(runtime, backendForProvider(servedProviderOf(provider)));
+  if (kept) throw new SaidError(kept);
   const refused = environments && runtimeRefusal(await environments.fact(runtime), null);
   if (refused) throw new SaidError(refused);
 }
 
-/**
- * Why a backend cannot work in this runtime. Antigravity's program runs its
- * own commands on this computer (docs/worker-environments.md, "What is inside
- * and what stays out").
- */
+/** Why a backend cannot work in this runtime, or nothing where it can (`backendEnters`). */
 export function backendRefusal(runtime: ContainerRuntime, backend: string): SaidPart | undefined {
-  if (backend !== "antigravity") return undefined;
+  if (backendEnters(backend, runtime)) return undefined;
+  if (backend === "claude")
+    return saidPart("crewmateContainerNoClaude", { runtime: RUNTIME_APPS[runtime] });
   return saidPart(
-    isGuest(runtime) ? "crewmateGuestNoAntigravity" : "crewmateContainerNoAntigravity",
+    isVirtualMachine(runtime) ? "crewmateGuestNoAntigravity" : "crewmateContainerNoAntigravity",
   );
 }
 
@@ -168,11 +169,14 @@ export function runtimeRefusal(
         ? saidPart("crewmateContainerStoppedHere", { runtime })
         : saidPart("crewmateContainerStopped", { computer, runtime });
     case "unsupported":
-      if (isWindowsRuntime(name)) {
+      if (isWindowsRuntime(name))
         return there === null
           ? saidPart("crewmateContainerOnlyWindowsHere", { runtime })
           : saidPart("crewmateContainerOnlyWindows", { computer, runtime });
-      }
+      if (isGuest(name))
+        return there === null
+          ? saidPart("crewmateGuestUnsupportedHere")
+          : saidPart("crewmateGuestUnsupported", { computer });
       return there === null
         ? saidPart("crewmateContainerWindowsHere")
         : saidPart("crewmateContainerWindows", { computer });

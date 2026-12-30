@@ -378,10 +378,12 @@ The numbered checks:
 10. Reach one of the orchestrator's services from inside.
 11. Find the environment by owner, then destroy it.
 
-The named checks hold the six rules, the exec face's promises, files over exec, an image with a user of its own, and the start of a stopped environment.
+The named checks hold the six rules, the exec face's promises, files over exec, an image with a user of its own, the start of a stopped environment, and pause then resume.
 An optional capability is checked whenever a driver claims it, and reported as not claimed otherwise.
 
 ## The drivers in this folder
+
+### Containers, WSL and Hyper-V
 
 [`drivers/container`](drivers/container/main.ts) drives the `docker`, `podman` and Apple `container` command lines.
 

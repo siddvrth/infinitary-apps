@@ -89,7 +89,7 @@ import { PanelOutsideData } from "./personal/panelOutsideData";
 import { PersonalStore } from "./personal/personalStore";
 import { standInCatalog } from "./pi/modelRuntime";
 import { PiAuthService } from "./pi/piAuth";
-import { runtimesOf } from "./placed/containerApps";
+import { containerAppsOf } from "./placed/containerApps";
 import { startHomeAutomaticPlacement } from "./placed/homeAutomaticPlacement";
 import { startHomeComputerWatches } from "./placed/homeComputerWatches";
 import { servePlacedToCrew } from "./placed/homePlacedCrew";
@@ -1578,8 +1578,9 @@ async function buildServices(
   startTimings.finish();
   return {
     paths,
-    runtimes: (deviceId) =>
-      runtimesOf(deviceId, {
+    containerApps: (deviceId, more) =>
+      containerAppsOf(deviceId, {
+        ...(more && { more }),
         fact: (runtime) => environments.fact(runtime),
         work: workDevices,
       }),

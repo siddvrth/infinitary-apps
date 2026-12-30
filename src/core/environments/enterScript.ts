@@ -1,4 +1,3 @@
-import type { ContainerRuntime } from "@shared/runsIn";
 import type { Launcher } from "../../../worker-environments/lib/client.ts";
 
 /** What crosses into a command's variables, when the caller has it. Never a key, a sign-in or a path. */
@@ -40,9 +39,7 @@ const INSIDE = [
 
 /** The file that stands in for `bash` where an engine's exec face is a script. */
 export function enterScript(of: {
-  execScript: string;
-  runtime: ContainerRuntime;
-  ledger: string;
+  face: readonly string[];
   id: string;
   parameters: readonly string[];
 }): string {
@@ -51,7 +48,7 @@ export function enterScript(of: {
 for name in ${CROSSES.join(" ")}; do
   eval "[ -z \\"\\\${$name+set}\\" ]" || set -- "$@" --env "$name"
 done
-exec /bin/sh ${quoted(of.execScript)} ${of.runtime} ${quoted(of.ledger)} exec "$@" ${quoted(of.id)} -- \\
+exec /bin/sh ${of.face.map(quoted).join(" ")} exec "$@" ${quoted(of.id)} -- \\
   /bin/sh -c ${quoted(INSIDE)} workenv "$PWD" "$command"
 `;
 }

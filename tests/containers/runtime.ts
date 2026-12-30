@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { shellQuote } from "../../src/core/terminalStep/wrapper";
-import { containerRuntimeSchema, WINDOWS_RUNTIMES } from "../../src/shared/runsIn";
+import { containerRuntimeSchema, isGuest, WINDOWS_RUNTIMES } from "../../src/shared/runsIn";
 import { scratchDir } from "../helpers/scratchDirs";
 
 /** The runtime this computer has, as the journey's own shell reaches it: never through the app. */

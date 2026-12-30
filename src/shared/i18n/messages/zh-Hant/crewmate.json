@@ -31,7 +31,7 @@
   "crewmateContainerSetUpHere": "這台電腦上沒有安裝 {runtime}，或者版本太舊，而這個任務的指令要在其中執行。請在 PowerShell 中執行 {command}，如果 Windows 要求就重新啟動，然後重新開始任務。",
   "crewmateContainerStopped": "{computer} 上的 {runtime} 沒有執行，而這個任務的指令要在其中執行。請在那台電腦上啟動它，然後重試任務。",
   "crewmateContainerStoppedHere": "這台電腦上的 {runtime} 沒有執行，而這個任務的指令要在其中執行。請啟動它，然後重試任務。",
-  "crewmateContainerUnread": "此任務容器中的 Git 無法讀取 {names}，因此容器會連同其中的內容一起保留。",
+  "crewmateContainerUnread": "此任務的容器或虛擬機器中的 Git 無法讀取 {names}，因此它會連同其中的內容一起保留。",
   "crewmateContainerWindows": "{computer} 執行 Windows，Infinitary 還不能在上面開啟容器，而這個任務的指令要在容器中執行。請讓它的專案在 WSL 或 Hyper-V 中執行，或把任務移到 Mac 或 Linux 電腦上。",
   "crewmateContainerWindowsHere": "這台電腦執行 Windows，Infinitary 還不能在上面開啟容器，而這個任務的指令要在容器中執行。請讓它的專案在 WSL 或 Hyper-V 中執行，或把任務移到 Mac 或 Linux 電腦上。",
   "crewmateCut": {

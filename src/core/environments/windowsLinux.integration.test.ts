@@ -316,6 +316,7 @@ const GUEST = new URL(`${pathToFileURL(resolve("worker-environments/drivers/wind
 const newContainer = (script: string) => ({
   name: `workenv-${randomUUID().replaceAll("-", "")}`,
   image: DEFAULT_IMAGE,
+  os: "linux" as const,
   arch: process.arch === "arm64" ? ("arm64" as const) : ("amd64" as const),
   cpus: 1,
   memoryMiB: 1024,

@@ -59,6 +59,7 @@ const REASONS = {
   otherOwner: "this environment has another owner",
   noStart: "this driver cannot start a stopped environment",
   noServe: "this driver has no serve face",
+  noResume: "this driver cannot resume a paused environment",
   noRenewal: "this driver cannot renew a lease",
   otherVersion: (version: string) => `the driver speaks version ${version}`,
   notTheirs: (field: string) => `the driver answered with someone else's environment (${field})`,

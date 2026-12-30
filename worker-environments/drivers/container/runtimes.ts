@@ -10,6 +10,7 @@ import {
 
 export type EngineName = "docker" | "podman" | "container";
 export type RuntimeName = EngineName | "wsl" | "hyperv";
+export type Size = { cpus: number; memoryMiB: number };
 
 /** What the runtime's computer has, and which limits it can hold a container to. */
 export type RuntimeHost = {
@@ -20,6 +21,10 @@ export type RuntimeHost = {
   limitsMemory: boolean;
   /** Whether it can give an environment a network. Absent, it can. */
   hasNetwork?: boolean;
+  /** The guests' systems, the first for a spec that names none; absent, Linux alone. */
+  systems?: Platform["os"][];
+  /** Where it differs from what every container runtime here can do. */
+  capabilities?: Partial<Capabilities>;
 };
 
 export type Mount = { source: string; path: string };
@@ -58,6 +63,8 @@ export interface Runtime {
   readonly wholeCpus: boolean;
   /** Whether a folder of the host's can stand inside under its own path. Absent, it can. */
   readonly shares?: boolean;
+  /** The size of a guest whose spec names none, and the least it can have; absent, a container's. */
+  sizeOf?(os: Platform["os"]): { usual: Size; least: Size };
   host(): Promise<RuntimeHost>;
   create(container: NewContainer): Promise<void>;
   start(handle: string): Promise<void>;
@@ -155,7 +162,7 @@ export class Questions {
 }
 
 /** Runs a program to its end. */
-export async function output(
+export async function call(
   command: string,
   args: readonly string[],
   env?: RuntimeEnv,
@@ -220,7 +227,7 @@ abstract class CommandLine {
   }
 
   protected call(args: readonly string[], questions?: Questions): Promise<Output> {
-    return output(this.name, args, this.#env, questions);
+    return call(this.name, args, this.#env, questions);
   }
 
   protected async must(args: readonly string[], questions?: Questions): Promise<string> {

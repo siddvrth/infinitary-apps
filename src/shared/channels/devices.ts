@@ -84,7 +84,7 @@ import {
 } from "../remoteLogin";
 import { repoViewSchema } from "../repos";
 import { computerResourcesSchema, RESOURCE_TASK_USE_DEMAND } from "../resources";
-import { containerAppFactSchema, runtimeFactSchema } from "../runsIn";
+import { guestsTooSchema, runtimeFactSchema } from "../runsIn";
 import { remoteProofSchema } from "../secrets";
 import {
   deviceSignInsSchema,
@@ -156,16 +156,7 @@ export const deviceChannels = {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(64).nullable()]),
-    response: z.array(containerAppFactSchema).nullable(),
-  },
-  // The same with the runtimes of a Windows PC (`windows-linux.md`), which a
-  // window from before them could not read.
-  "inf:computers:runtimes": {
-    effect: "read",
-    surface: "core",
-    reach: "views",
-    request: z.tuple([z.string().min(1).max(64).nullable()]),
+    request: z.tuple([z.string().min(1).max(64).nullable(), guestsTooSchema.optional()]),
     response: z.array(runtimeFactSchema).nullable(),
   },
   // Devices and pairing (docs/devices.md). A paired view asks them too, as

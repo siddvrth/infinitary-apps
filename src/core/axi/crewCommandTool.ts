@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { request } from "node:http";
 import { STOPS_COMMAND } from "@shared/leftoverPrograms";
 import { LOAD_COMMAND } from "@shared/loadCommand";
-import { type ContainerRuntime, isGuest, RUNTIME_APPS } from "@shared/runsIn";
+import { type ContainerRuntime, isVirtualMachine, RUNTIME_APPS } from "@shared/runsIn";
 import { Type } from "typebox";
 import { BROWSER_COMMAND } from "../browser/commandWords";
 import { hostPlatform } from "../platform";
@@ -549,7 +549,7 @@ const contained = (place: Place) => `Your shell runs in this task's own ${place}
 type Place = "container" | "virtual machine";
 // i18n-exempt: served to a crewmate's model in English
 const placeOf = (runtime: ContainerRuntime): Place =>
-  isGuest(runtime) ? "virtual machine" : "container";
+  isVirtualMachine(runtime) ? "virtual machine" : "container";
 
 /**
  * Why a command may not run for a crewmate whose shell is in a container or a
@@ -590,7 +590,7 @@ const FILES_INSIDE =
 const WINDOWS_PATHS =
   " The computer runs Windows: a file it calls C:\\Users\\x is /c/Users/x inside, and an app command takes either form.";
 
-/** How a crewmate's shell reads when its commands run in a container (`TaskEnvironments`). */
+/** How a crewmate's shell reads when its commands run in a container or a virtual machine (`TaskEnvironments`). */
 // i18n-exempt: served to a crewmate's model in English
 const containerWords = (runtime: ContainerRuntime, files: string) =>
   `${contained(placeOf(runtime))} (${RUNTIME_APPS[runtime]}, ${runtime === "tart-macos" ? "macOS" : "Linux"}), and ${files} Install what you need inside; it goes when the task closes, and may go when the computer restarts. The shell cannot reach Infinitary: run each line of the app's commands your instructions list through your ${APP_COMMAND_TOOL_NAME} tool, never your shell; it takes the same lines. A page you serve on the ${placeOf(runtime)}'s 127.0.0.1 opens in this task's browser at that address. Git reaches the project's code host with no sign-in inside. Nothing here waits in the line of heavy runs. A protected run with a secret starts inside too: name its program, folder and files by their paths there.`;

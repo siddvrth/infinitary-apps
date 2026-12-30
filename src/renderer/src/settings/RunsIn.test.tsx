@@ -1,5 +1,6 @@
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import type { RepoView } from "@shared/repos";
+import type { RunsIn } from "@shared/runsIn";
 import type { DeviceSignIns } from "@shared/signIns";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -8,12 +9,13 @@ import { markedComputer, RunsInControl } from "./RunsIn";
 /**
  * Runs in marks each container app not installed or not running on the
  * project's chosen computer, and none for Automatic or a computer out of
- * reach (the captain's answer to INF-19653's review question, INF-18976). WSL
- * and Hyper-V are for "a project on a Windows PC" (INF-18979), so a computer
+ * reach (the captain's answer to INF-19653's review question, INF-18976).
+ * INF-18978's goal gives Linux and macOS guests only "on a Mac with Apple silicon".
+ * WSL and Hyper-V are for "a project on a Windows PC" (INF-18979), so a computer
  * that says it is none does not show them.
  */
-const project = (runsOn: string | null) =>
-  ({ id: "r", name: "website", kind: "project", runsIn: null, runsOn }) as unknown as RepoView;
+const project = (runsOn: string | null, runsIn: RunsIn = null) =>
+  ({ id: "r", name: "website", kind: "project", runsIn, runsOn }) as unknown as RepoView;
 const mini: DeviceSignIns = {
   deviceId: "mini",
   name: "Mac mini",
@@ -23,10 +25,13 @@ const mini: DeviceSignIns = {
 };
 
 describe("Runs in's options", () => {
-  const labels = (apps: Parameters<typeof RunsInControl>[0]["apps"]) =>
+  const labels = (
+    apps: Parameters<typeof RunsInControl>[0]["apps"],
+    repo: RepoView = project(null),
+  ) =>
     [
       ...renderToStaticMarkup(
-        <RunsInControl repo={project(null)} apps={apps} onChoose={() => {}} />,
+        <RunsInControl repo={repo} apps={apps} onChoose={() => {}} />,
       ).matchAll(/<option[^>]*>([^<]*)</g),
     ].map((match) => match[1]);
 
@@ -36,6 +41,8 @@ describe("Runs in's options", () => {
         { runtime: "docker", state: "stopped" },
         { runtime: "podman", state: "missing" },
         { runtime: "container", state: "ready" },
+        { runtime: "tart-linux", state: "ready" },
+        { runtime: "tart-macos", state: "unsupported" },
         { runtime: "wsl", state: "unsupported" },
         { runtime: "hyperv", state: "unsupported" },
       ]),
@@ -61,12 +68,25 @@ describe("Runs in's options", () => {
     expect(shown).toContain("Hyper-V · not allowed for your account");
   });
 
+  it("keep a chosen WSL on a computer that is no Windows PC, and say what it needs", () => {
+    const shown = labels(
+      [
+        { runtime: "wsl", state: "unsupported" },
+        { runtime: "hyperv", state: "unsupported" },
+      ],
+      project(null, "wsl"),
+    );
+    expect(shown.at(-1)).toBe("WSL · only on Windows");
+  });
+
   it("carry no mark while the computer has not said", () => {
     expect(labels(null)).toEqual([
       "Working copy",
       "Docker",
       "Podman",
       "Apple container",
+      "Tart (Linux)",
+      "Tart (macOS)",
       "WSL",
       "Hyper-V",
     ]);

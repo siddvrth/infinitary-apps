@@ -31,7 +31,7 @@
   "crewmateContainerSetUpHere": "Na tym komputerze nie ma programu {runtime}, w którym działają polecenia tego zadania, albo jest on zbyt stary. Uruchom w PowerShellu {command}, uruchom ponownie Windows, jeśli o to poprosi, a potem uruchom zadanie ponownie.",
   "crewmateContainerStopped": "Na komputerze {computer} nie działa {runtime}, w którym działają polecenia tego zadania. Uruchom go tam, a potem spróbuj ponownie z tym zadaniem.",
   "crewmateContainerStoppedHere": "Na tym komputerze nie działa {runtime}, w którym działają polecenia tego zadania. Uruchom go, a potem spróbuj ponownie z tym zadaniem.",
-  "crewmateContainerUnread": "Git w kontenerze tego zadania nie może odczytać {names}, dlatego kontener pozostaje wraz z zawartością.",
+  "crewmateContainerUnread": "Git w kontenerze lub maszynie wirtualnej tego zadania nie może odczytać {names}, dlatego całość pozostaje wraz z zawartością.",
   "crewmateContainerWindows": "{computer} działa w systemie Windows, gdzie Infinitary nie umie jeszcze otworzyć kontenera, a polecenia tego zadania działają w kontenerze. Ustaw, aby jego projekt działał w WSL lub Hyper-V, albo przenieś zadanie na Maca lub komputer z Linuksem.",
   "crewmateContainerWindowsHere": "Ten komputer działa w systemie Windows, gdzie Infinitary nie umie jeszcze otworzyć kontenera, a polecenia tego zadania działają w kontenerze. Ustaw, aby jego projekt działał w WSL lub Hyper-V, albo przenieś zadanie na Maca lub komputer z Linuksem.",
   "crewmateCut": {

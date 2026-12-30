@@ -331,6 +331,7 @@ export class ContainerDriver {
   }
 
   async #firstCommand(handle: string, path: string): Promise<void> {
+    if (this.#runtime.prepare) return this.#runtime.prepare(handle, path);
     const user = await this.#runtime.run(handle, 'echo "$(id -u):$(id -g)"');
     const args = [path, user.stdout.trim()];
     const { code, stderr } = await this.#runtime.run(handle, FIRST_COMMAND, args, true);
@@ -483,6 +484,45 @@ export class ContainerDriver {
       // A runtime can write the hosts file anew at each start.
       await this.#firstCommand(found.handle, facts.workspace.path);
       if (facts.leaseSeconds) await this.#leaseAnew(id, found.handle, facts.leaseSeconds);
+    });
+  }
+
+  async #refuseUnready(id: string): Promise<void> {
+    if ((await this.#ledger.marked(id, "ready")) === undefined) {
+      throw refused("id", "this environment was never ready");
+    }
+  }
+
+  /** Stops every program inside where it is and keeps them, with its memory. A paused one is left as it is. */
+  async pause(id: string, owner: string): Promise<Environment> {
+    const { found } = await this.#pausable(id, owner, "environment/pause");
+    if (found.paused) return this.get(id);
+    if (!found.running) throw refused("id", "this environment has stopped");
+    await this.#refuseUnready(id);
+    return this.#changed(id, () => this.#runtime.pause?.(found.handle));
+  }
+
+  /** Lets a paused environment's programs go on where they were. A running one is left as it is. */
+  async resume(id: string, owner: string): Promise<Environment> {
+    const { found, facts } = await this.#pausable(id, owner, "environment/resume");
+    if (found.running) return this.get(id);
+    if (!found.paused) throw refused("id", "this environment has stopped");
+    return this.#changed(id, async () => {
+      await this.#runtime.resume?.(found.handle);
+      await this.#firstCommand(found.handle, facts.workspace.path);
+    });
+  }
+
+  async #pausable(id: string, owner: string, method: string) {
+    const { capabilities } = this.#facts(await this.#runtime.host());
+    if (!capabilities.methods.includes(method)) throw refused("method", `no method ${method}`);
+    await this.#refuseDestroyed(id);
+    return this.#owned(id, owner);
+  }
+
+  async #changed(id: string, change: () => Promise<void> | undefined): Promise<Environment> {
+    try {
+      await change();
     } catch (error) {
       await this.#refuseDestroyed(id);
       throw error;

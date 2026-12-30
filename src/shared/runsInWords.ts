@@ -1,6 +1,7 @@
 import * as m from "./i18n/messages.generated";
 import {
   containerRuntimeSchema,
+  isGuest,
   isWindowsRuntime,
   RUNTIME_NAMES,
   type RuntimeFact,
@@ -17,7 +18,7 @@ export function runsInLabel(value: string | null | undefined): string {
   return known.success ? RUNTIME_NAMES[known.data] : value;
 }
 
-/** Why a container app holds no task on the computer that said this, in a few words; nothing where it is ready. */
+/** Why an app holds no task on the computer that said this, in a few words; nothing where it is ready. */
 export function containerAppMark({ runtime, state }: RuntimeFact): string {
   switch (state) {
     case "ready":
@@ -33,8 +34,9 @@ export function containerAppMark({ runtime, state }: RuntimeFact): string {
     case "needs-git":
       return m.settingsProjectsRunsInNeedsGit();
     case "unsupported":
-      return isWindowsRuntime(runtime)
-        ? m.settingsProjectsRunsInOnlyWindows()
+      if (isWindowsRuntime(runtime)) return m.settingsProjectsRunsInOnlyWindows();
+      return isGuest(runtime)
+        ? m.settingsProjectsRunsInNeedsMac()
         : m.settingsProjectsRunsInUnsupported();
   }
 }

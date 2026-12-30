@@ -59,7 +59,7 @@ export class MemoryComputer {
   runtime(
     by: string,
     step: () => Promise<void> = async () => {},
-    more: Partial<Pick<Runtime, "isolation" | "wholeCpus" | "shares">> & {
+    more: Partial<Pick<Runtime, "isolation" | "wholeCpus" | "shares" | "sizeOf">> & {
       host?: Partial<RuntimeHost>;
       removing?: () => Promise<void>;
     } = {},
@@ -77,6 +77,7 @@ export class MemoryComputer {
       isolation: more.isolation ?? "container",
       wholeCpus: more.wholeCpus ?? false,
       ...(more.shares !== undefined && { shares: more.shares }),
+      ...(more.sizeOf && { sizeOf: more.sizeOf }),
       host: async () => ({ ...HOST, ...more.host }),
       create: async (container) => {
         await step();

@@ -1,16 +1,14 @@
 import type { CoreServices } from "../coreServices";
-import { containerAppsIn } from "../placed/containerApps";
 import type { CoreHandlers } from "./catalogDispatch";
 
 export function deviceReachHandlers(
   services: Pick<
     CoreServices,
-    "devices" | "ownComputerName" | "nearbyMacs" | "macQuestions" | "runtimes"
+    "devices" | "ownComputerName" | "nearbyMacs" | "macQuestions" | "containerApps"
   >,
 ): Pick<
   CoreHandlers,
   | "inf:computers:container-apps"
-  | "inf:computers:runtimes"
   | "inf:devices:nearby"
   | "inf:devices:addresses"
   | "inf:devices:address:set"
@@ -22,9 +20,7 @@ export function deviceReachHandlers(
   | "inf:devices:stop-command"
 > {
   return {
-    "inf:computers:container-apps": async (deviceId) =>
-      containerAppsIn(await services.runtimes(deviceId)),
-    "inf:computers:runtimes": (deviceId) => services.runtimes(deviceId),
+    "inf:computers:container-apps": (deviceId, more) => services.containerApps(deviceId, more),
     // Macs nearby while "By its address" is open (docs/devices.md, "Macs nearby").
     "inf:devices:nearby": (watching) => services.nearbyMacs.ask(watching),
     // Devices reads where devices find this computer: a Linux home looks at

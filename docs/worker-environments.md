@@ -3,7 +3,7 @@
 Infinitary drafts an open standard for the places an agent orchestrator's workers run: containers, virtual machines and cloud sandboxes.
 The standard's own text is `worker-environments/README.md`, and it speaks to every orchestrator, not to this app.
 This page owns how the app holds to it.
-A project can keep its crew's commands in a local container, or on a Windows PC in a Linux of WSL's or Hyper-V's (below, "In the app"); cloud sandboxes have no place in the app yet.
+A project can keep its crew's commands in a local container, in a virtual machine on a Mac, or on a Windows PC in a Linux of WSL's or Hyper-V's (below, "In the app"); cloud sandboxes have no place in the app yet.
 
 ## What is where
 
@@ -17,7 +17,9 @@ A project can keep its crew's commands in a local container, or on a Windows PC 
   git's address for a repository inside (`git.ts`) and a worker's journal (`journal.ts`).
 - `worker-environments/helpers/`: the scripts an orchestrator copies inside, in shell and one in Perl, for the journal, for a carried service and for one connection to a port inside.
 - `worker-environments/drivers/container/`: the driver for the `docker`, `podman` and Apple `container` command lines.
-- `worker-environments/drivers/windows/`: WSL and Hyper-V under that same driver, which keeps its rules (below, "A Linux on Windows").
+- `worker-environments/drivers/tart/`: Tart's virtual machines behind that same driver, which reaches a runtime only through the `Runtime` type in `container/runtimes.ts`.
+- `worker-environments/drivers/windows/`: WSL and Hyper-V behind it too (below, "A Linux on Windows").
+- `worker-environments/drivers/exec-face.sh`: what the exec faces of the container and Tart drivers share.
 - `worker-environments/kit/`: the checks that run against any driver.
 - `src/core/environments/driverHost.ts`: the one way the app's code reaches a driver.
 - `src/core/environments/taskEnvironments.ts`: the containers and virtual machines of one computer's tasks.
@@ -63,6 +65,24 @@ A process that left both there, as one that made itself a daemon does, outlives 
 A runtime inside a virtual machine can mount an empty folder in place of one it was not given.
 The driver puts a file with a random name in a shared workspace, looks for it inside, removes it, and refuses the workspace when it was not there.
 
+## What the Tart driver remembers
+
+Tart keeps no labels, so a machine's name is `workenv-<owner's digest>-<id's digest>`, and a list by owner reads the names.
+The labels, size, system and network are in the driver's folder for the id, written before the machine is cloned.
+A machine whose name has another owner's digest is never read, stopped or deleted.
+
+- **Its process.**
+  `tart run` holds a machine for as long as it runs, so the driver starts it apart from itself, and a driver's end leaves the machine running.
+- **Pause** saves the machine's memory and ends that process.
+  One caller at a time does it, under a lock that ends with the caller, because a second word to a machine being saved loses its memory.
+  A machine's clock stands still while it is paused, so the driver sets it after each start and resume.
+- **No network.**
+  From Tart 2.42 the driver gives the guest a network whose other end nobody reads, which needs no administrator.
+  Tart's own way, Softnet, does need one.
+  An older Tart cannot do the driver's way, nor start a paused Linux guest again, so there the driver claims neither and refuses both by name.
+- **Images.**
+  A clone never deletes the person's other images to make room (`TART_NO_AUTO_PRUNE`).
+- **Two macOS guests.** macOS runs at most two on one Mac, whichever program started them, so a third start fails as the provider's and may be tried again.
 ## A Linux on Windows
 
 `drivers/windows/` gives the container driver two more runtimes, and `ContainerDriver` keeps every rule above for them.
@@ -107,14 +127,16 @@ is a working copy,
 the default,
 a local container on Docker,
 Podman or Apple `container`,
+a Linux or macOS virtual machine on Tart,
 or on a Windows PC a Linux of WSL's or Hyper-V's.
+What follows calls each of them a container, and says where another differs.
 A repository's `.infinitary/settings.json` never sets it, and one that names it is refused (`docs/project-files.md`).
 A task settles its own in the write that begins its start (`TaskStarts.claimForDispatch`),
 and `runsInOf` in `src/core/tasks/taskRunsIn.ts` is the one reader,
 so a later change of the setting moves no started task.
-Each one not installed, not running or not allowed to the person's account on the project's chosen computer is marked in the list.
-The window asks `inf:computers:runtimes`, the home answers for itself or asks that computer (`src/core/placed/containerApps.ts`), and Automatic or a computer that cannot say marks nothing.
-WSL and Hyper-V are listed where the home knows the two names, except for a chosen computer that says it can have neither.
+Each one not installed, not running, not allowed to the person's account or not for the project's chosen computer is marked in the list.
+The window asks `inf:computers:container-apps`, the home answers for itself or asks that computer (`containerAppsOf`), and Automatic or a computer that cannot say marks nothing.
+WSL and Hyper-V are listed except for a chosen computer that says it can have neither.
 A mark refuses nothing: each start reads the app again.
 The start of a quit ends a container app's program that is still answering, and what it started, and no question starts after it (`stopContainerAsks`).
 On Linux, Podman tests its store in the person's home as it answers and,
@@ -211,8 +233,8 @@ and the container never writes to the project.
 A task's working copy is in one of the standard's two places.
 `shared` is the one above: the clone's folder appears inside, and it is what a task gets wherever its driver can share a folder.
 `inside` shares no folder at all, for an environment that is not on this computer's disk.
-`TaskEnvironments` takes it where the driver cannot share, which is WSL and Hyper-V.
-The stand-in `INFINITARY_WORKSPACE_INSIDE=1` of a development build puts a task there on the other runtimes too.
+`TaskEnvironments` takes it where the driver cannot share, which is every virtual machine, and WSL.
+The stand-in `INFINITARY_WORKSPACE_INSIDE=1` of a development build puts a container's task there too.
 
 A session on Claude or Pi works in either place; Antigravity runs on the computer alone.
 A task that was inside and opens again where its driver shares a folder has its work brought out first.
@@ -288,7 +310,9 @@ A computer whose runtime is missing or stopped refuses the start in words that s
 Where WSL or Hyper-V is not installed, or the account is not one of the Hyper-V Administrators, those words hold the exact PowerShell command, since each needs an administrator.
 Only the person runs it: the first mate declares it as a step for their terminal (`docs/required-actions.md`, "A step that runs in your terminal"), and no crewmate raises that prompt.
 Automatic asks each computer for the runtime as a required program (`runtimeTool`), and an older Infinitary answers that it has none.
-Docker and Podman are refused on Windows, and WSL and Hyper-V everywhere else.
+Docker and Podman are refused on Windows, since its folders have no such path inside, and WSL and Hyper-V everywhere else.
+Only a Mac with Apple silicon has a virtual machine of Tart's.
+A computer whose Infinitary does not list the change of its choice is not sent a task for one (`runsInChange`).
 A task that moves to another computer runs the stops registered inside, destroys its container and opens a new one there.
 When the home itself moves onto a computer that already ran its tasks,
 those tasks open new containers,

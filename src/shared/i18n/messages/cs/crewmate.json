@@ -31,7 +31,7 @@
   "crewmateContainerSetUpHere": "Na tomto počítači není nainstalován {runtime}, ve kterém běží příkazy tohoto úkolu, nebo je příliš starý. Spusťte v PowerShellu {command}, restartujte Windows, pokud o to požádají, a pak úkol spusťte znovu.",
   "crewmateContainerStopped": "Na počítači {computer} neběží {runtime}, ve kterém běží příkazy tohoto úkolu. Spusťte ho tam a pak zkuste úkol znovu.",
   "crewmateContainerStoppedHere": "Na tomto počítači neběží {runtime}, ve kterém běží příkazy tohoto úkolu. Spusťte ho a pak zkuste úkol znovu.",
-  "crewmateContainerUnread": "Git v kontejneru tohoto úkolu nemůže přečíst {names}, a proto kontejner zůstává i s tím, co v něm je.",
+  "crewmateContainerUnread": "Git v kontejneru nebo virtuálním počítači tohoto úkolu nemůže přečíst {names}, a proto zůstává i s tím, co v něm je.",
   "crewmateContainerWindows": "Na počítači {computer} běží Windows, kde Infinitary zatím neumí otevřít kontejner, a příkazy tohoto úkolu běží v kontejneru. Nastavte, aby jeho projekt běžel ve WSL nebo Hyper-V, nebo přesuňte úkol na Mac nebo počítač s Linuxem.",
   "crewmateContainerWindowsHere": "Na tomto počítači běží Windows, kde Infinitary zatím neumí otevřít kontejner, a příkazy tohoto úkolu běží v kontejneru. Nastavte, aby jeho projekt běžel ve WSL nebo Hyper-V, nebo přesuňte úkol na Mac nebo počítač s Linuxem.",
   "crewmateCut": {

@@ -31,7 +31,7 @@
   "crewmateContainerSetUpHere": "{runtime} غير مثبت على هذا الحاسوب أو أنه قديم جدًا، وأوامر هذه المهمة تعمل داخله. شغّل {command} في PowerShell، وأعد تشغيل Windows إن طلب ذلك، ثم ابدأ المهمة من جديد.",
   "crewmateContainerStopped": "{runtime} لا يعمل على {computer}، وأوامر هذه المهمة تعمل داخله. شغّله هناك، ثم جرّب المهمة من جديد.",
   "crewmateContainerStoppedHere": "{runtime} لا يعمل على هذا الحاسوب، وأوامر هذه المهمة تعمل داخله. شغّله، ثم جرّب المهمة من جديد.",
-  "crewmateContainerUnread": "لا يستطيع Git داخل حاوية هذه المهمة قراءة {names}، لذلك تبقى الحاوية بما فيها.",
+  "crewmateContainerUnread": "لا يستطيع Git داخل حاوية هذه المهمة أو جهازها الافتراضي قراءة {names}، لذلك يبقى ما بداخلها محفوظًا في مكانه.",
   "crewmateContainerWindows": "يعمل {computer} بنظام Windows، ولا يستطيع Infinitary فتح حاوية عليه بعد، وأوامر هذه المهمة تعمل داخل حاوية. اجعل مشروعها يعمل في WSL أو Hyper-V، أو انقل المهمة إلى Mac أو حاسوب Linux.",
   "crewmateContainerWindowsHere": "يعمل هذا الحاسوب بنظام Windows، ولا يستطيع Infinitary فتح حاوية عليه بعد، وأوامر هذه المهمة تعمل داخل حاوية. اجعل مشروعها يعمل في WSL أو Hyper-V، أو انقل المهمة إلى Mac أو حاسوب Linux.",
   "crewmateCut": {

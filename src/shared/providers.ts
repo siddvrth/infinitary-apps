@@ -628,16 +628,19 @@ export function providerFencesReaders(id: string): boolean {
 }
 
 /**
- * Whether the provider's backend works on a task whose commands run in this
- * runtime (docs/worker-environments.md, "In the app"); routing leaves the
- * others out. Antigravity's program runs its commands on the computer. A Linux
- * on Windows shares no file with Claude's own tools, and the app's that stand in
- * for them inside (`ClaudeInsideTools`) know no path of Windows.
+ * Whether a backend works on a task whose commands run in this runtime
+ * (docs/worker-environments.md, "In the app"). Antigravity's program runs its
+ * commands on the computer. A Linux on Windows shares no file with Claude's own
+ * tools, and the app's that stand in for them inside (`ClaudeInsideTools`)
+ * know no path of Windows.
  */
-export function providerEntersContainers(id: string, runtime: ContainerRuntime): boolean {
-  const backend = backendForProvider(id);
+export function backendEnters(backend: string, runtime: ContainerRuntime): boolean {
   return backend !== "antigravity" && !(backend === "claude" && isWindowsRuntime(runtime));
 }
+
+/** The same of a provider; routing leaves the others out. */
+export const providerEntersContainers = (id: string, runtime: ContainerRuntime): boolean =>
+  backendEnters(backendForProvider(id), runtime);
 
 /** Providers whose accounts ride Pi's in-process runtime. */
 export function isPiProvider(id: string): boolean {

@@ -31,7 +31,7 @@
   "crewmateContainerSetUpHere": "{runtime} ist auf diesem Computer nicht installiert oder zu alt, und die Befehle dieser Aufgabe laufen darin. Führe in PowerShell {command} aus, starte Windows neu, falls es danach fragt, und starte die Aufgabe dann erneut.",
   "crewmateContainerStopped": "{runtime} läuft auf {computer} nicht, und die Befehle dieser Aufgabe laufen darin. Starte es dort und versuche die Aufgabe dann erneut.",
   "crewmateContainerStoppedHere": "{runtime} läuft auf diesem Computer nicht, und die Befehle dieser Aufgabe laufen darin. Starte es und versuche die Aufgabe dann erneut.",
-  "crewmateContainerUnread": "Git im Container dieser Aufgabe kann {names} nicht lesen, deshalb bleibt der Container mit seinem Inhalt bestehen.",
+  "crewmateContainerUnread": "Git im Container oder in der virtuellen Maschine dieser Aufgabe kann {names} nicht lesen, deshalb bleibt beides mit seinem Inhalt bestehen.",
   "crewmateContainerWindows": "{computer} läuft mit Windows, wo Infinitary noch keinen Container öffnen kann, und die Befehle dieser Aufgabe laufen in einem. Lass ihr Projekt in WSL oder Hyper-V laufen oder verschiebe die Aufgabe auf einen Mac oder einen Linux-Computer.",
   "crewmateContainerWindowsHere": "Dieser Computer läuft mit Windows, wo Infinitary noch keinen Container öffnen kann, und die Befehle dieser Aufgabe laufen in einem. Lass ihr Projekt in WSL oder Hyper-V laufen oder verschiebe die Aufgabe auf einen Mac oder einen Linux-Computer.",
   "crewmateCut": {

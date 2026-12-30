@@ -1,6 +1,4 @@
 import { mkdir } from "node:fs/promises";
-import { isWindowsRuntime, RUNTIME_NAMES } from "@shared/runsIn";
-import { saidPart } from "../../shared/i18n/said";
 import { SaidError } from "../../shared/i18n/saidError";
 import { containedCrewSpec } from "../axi/crewCommandTool";
 import { APP_COMMAND_TOOL_NAME } from "../axi/names";
@@ -9,7 +7,7 @@ import type { BoundTool, ToolOutput } from "../session/tools";
 import { type BranchApart, syncTaskClone } from "../workspace/taskClone";
 import { PROJECT_BRANCH_REF } from "../workspace/workspaceRefs";
 import { PathsInText } from "./insidePaths";
-import { runtimeRefusal } from "./runtimeFacts";
+import { backendRefusal, runtimeRefusal } from "./runtimeFacts";
 import type { TaskEnvironments } from "./taskEnvironments";
 import type { TaskFiles } from "./taskFiles";
 
@@ -31,12 +29,8 @@ export async function containedOpen(
   const { runsIn: runtime } = spec;
   if (!runtime) return spec;
   if (!environments) throw new Error(NOT_HERE);
-  // Its own program runs its commands, so no container could hold them.
-  if (spec.binding.backend === "antigravity")
-    throw new SaidError(saidPart("crewmateContainerNoAntigravity"));
-  // Its own tools read and write the computer's files, none of which a Linux on Windows shares.
-  if (spec.binding.backend === "claude" && isWindowsRuntime(runtime))
-    throw new SaidError(saidPart("crewmateContainerNoClaude", { runtime: RUNTIME_NAMES[runtime] }));
+  const kept = backendRefusal(runtime, spec.binding.backend);
+  if (kept) throw new SaidError(kept);
   // A runtime makes a missing shared folder itself, as root on some computers.
   for (const folder of folders) await mkdir(folder, { recursive: true, mode: 0o700 });
   const { enter, inside } = await environments

@@ -34,6 +34,8 @@ import { containedOpen } from "./containedOpen";
 vi.setConfig({ testTimeout: 30_000 });
 
 const RUNS_IN: RunsIn[] = [null, ...CONTAINER_RUNTIMES];
+/** Where Claude works on no task: "Claude and Antigravity take no tasks there" (the release note of WSL and Hyper-V). */
+const NOT_CLAUDE: RunsIn[] = ["wsl", "hyperv"];
 const BINDINGS: SessionBinding[] = [
   { backend: "pi", runtime: {} as never },
   { backend: "claude", accountId: "acct-1" },
@@ -130,7 +132,10 @@ describe("a crewmate's session on a task that may have a container", () => {
             const opened = await containedOpen(computer(kind, at.enter), spec, []).catch(
               (error: unknown) => error as Error,
             );
-            const opens = !runsIn || (kind === "opens" && binding.backend !== "antigravity");
+            const works =
+              binding.backend === "pi" ||
+              (binding.backend === "claude" && !NOT_CLAUDE.includes(runsIn));
+            const opens = !runsIn || (kind === "opens" && works);
             expect(opened instanceof Error, label).toBe(!opens);
             const outcome = !opens ? "refused" : runsIn ? "in the container" : "on the computer";
             outcomes[outcome] = (outcomes[outcome] ?? 0) + 1;
@@ -141,8 +146,8 @@ describe("a crewmate's session on a task that may have a container", () => {
           }
     expect(outcomes).toEqual({
       "on the computer": 24,
-      "in the container": 20,
-      refused: 100,
+      "in the container": 24,
+      refused: 144,
     });
   });
 
@@ -159,11 +164,12 @@ describe("a crewmate's session on a task that may have a container", () => {
         (error: Error) => error.message,
       );
     };
-    const [pi, , antigravity] = BINDINGS as [SessionBinding, SessionBinding, SessionBinding];
+    const [pi, claude, antigravity] = BINDINGS as [SessionBinding, SessionBinding, SessionBinding];
     expect(await said("runtime stopped", pi)).toMatch(/Podman/);
     expect(await said("start failed", pi)).toBe("the start said no");
     expect(await said("opens", antigravity)).toMatch(/Antigravity/);
     expect(await said("opens", antigravity, "tart-linux")).toMatch(/Antigravity.*virtual machine/);
+    expect(await said("opens", claude, "wsl")).toMatch(/Claude.*WSL/);
   });
 
   it("makes each shared folder before the container starts, which a runtime would make as root", async () => {

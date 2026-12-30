@@ -921,7 +921,8 @@ const rules: Check[] = [
       (capabilities.lease !== "none" || isolation === "vm"),
     async run(bench) {
       const seconds = LEASE_SECONDS;
-      const { id } = await bench.create(bench.spec({ lease: { seconds } }));
+      const leased = bench.facts.capabilities.lease !== "none";
+      const { id } = await bench.create(bench.spec(leased ? { lease: { seconds } } : {}));
       await bench.sh(id, "echo kept >kept.txt");
       // Without a lease a guest is turned off from inside, and its stream drops as it goes.
       if (!leased) {

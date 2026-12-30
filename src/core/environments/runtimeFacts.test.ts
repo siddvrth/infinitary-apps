@@ -67,6 +67,18 @@ describe("what a container runtime says of itself", () => {
     const noSsh = fails({ field: NEEDS_GIT, retry: false });
     expect(await on("win32", "hyperv", noSsh)).toBe("needs-git");
   });
+
+  // INF-18978's goal: "a Linux or macOS guest on a Mac with Apple silicon".
+  it("holds a virtual machine only on a Mac with Apple silicon that has Tart", async () => {
+    const tart = installed("tart");
+    const answers = async () => ({});
+    const on = async (system: NodeJS.Platform, processor: string, path = tart) =>
+      (await runtimeFact("tart-macos", answers, path, system, processor)).state;
+    expect(await on("darwin", "arm64")).toBe("ready");
+    expect(await on("darwin", "arm64", installed())).toBe("missing");
+    expect(await on("darwin", "x64")).toBe("unsupported");
+    expect(await on("linux", "arm64")).toBe("unsupported");
+  });
 });
 
 describe("a start whose commands run in a container", () => {

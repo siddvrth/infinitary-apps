@@ -13,7 +13,7 @@ import type {
   RuntimeEnv,
   RuntimeHost,
 } from "../container/runtimes.ts";
-import { lastLine, output } from "../container/runtimes.ts";
+import { call, lastLine } from "../container/runtimes.ts";
 import { qcow2ToVhd, streamToVhd } from "./disk.ts";
 import { NO_CONNECTION, type WindowsRuntime } from "./exec.ts";
 import { isoDisc } from "./iso.ts";
@@ -319,7 +319,7 @@ export class HyperV implements WindowsRuntime {
     const make = async (): Promise<More> => {
       const key = at("key");
       const words = ["-q", "-t", "ed25519", "-N", "", "-C", "workenv", "-f", gitPath(key)];
-      const made = await output(keygenBeside(this.#ssh()), words, this.#env);
+      const made = await call(keygenBeside(this.#ssh()), words, this.#env);
       if (made.code !== 0) throw providerFailed(`ssh-keygen: ${lastLine(made.stderr)}`, true);
       const settings = settingsOf(container, image, "machine");
       await writeFile(
@@ -490,13 +490,13 @@ if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue 
   /** Runs a command of the machine's own Linux, around the environment. */
   #outside(name: string, more: More, words: readonly string[]): Promise<Output> {
     const { command, args } = this.#launch(name, more, words);
-    return output(command, args, this.#env);
+    return call(command, args, this.#env);
   }
 
   /** The same, and fails when the command's end never came, which ssh tells with an exit code alone. */
   async #reached(name: string, more: More, words: readonly string[]): Promise<Output> {
     const launch = this.#launch(name, more, words, { [END]: randomUUID() });
-    const ran = await output(launch.command, launch.args, () => ({
+    const ran = await call(launch.command, launch.args, () => ({
       ...this.#env(),
       ...launch.env,
     }));

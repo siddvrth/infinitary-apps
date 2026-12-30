@@ -2,9 +2,10 @@ import * as m from "@shared/i18n/messages.generated";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import { type RepoView, runsHereOnly } from "@shared/repos";
 import {
-  CONTAINER_APPS,
+  CONTAINER_RUNTIMES,
   type ContainerRuntime,
   isGuest,
+  isWindowsRuntime,
   type RunsIn,
   type RuntimeFact,
   runsInSchema,
@@ -13,6 +14,11 @@ import {
 import { containerAppMark, runsInLabel } from "@shared/runsInWords";
 import type { DeviceSignIns } from "@shared/signIns";
 import { useEffect, useState } from "react";
+
+const GUESTS = CONTAINER_RUNTIMES.filter(isGuest);
+const CONTAINERS = CONTAINER_RUNTIMES.filter(
+  (runtime) => !isGuest(runtime) && !isWindowsRuntime(runtime),
+);
 
 /**
  * The one computer whose container apps a project's Runs in marks: null is
@@ -35,7 +41,7 @@ export function useContainerApps(computer: string | null | undefined): RuntimeFa
   useEffect(() => {
     if (computer === undefined) return;
     let live = true;
-    window.infinitary.devices.runtimes(computer).then(
+    window.infinitary.devices.containerApps(computer, { guests: true, windows: true }).then(
       (apps) => live && setSaid({ computer, apps }),
       // A home from before this read refuses it, and can hold no choice of a Windows runtime.
       () => live && setSaid({ computer, apps: [] }),
@@ -65,8 +71,8 @@ export function ProjectRunsIn({
 /**
  * A project's Runs in (design skill `components/devices/RunsIn`;
  * docs/worker-environments.md, "In the app"): whether its next task's
- * commands run in a working copy on the computer, in a local container, or on
- * a Windows PC in a Linux of its own. A
+ * commands run in a working copy on the computer, in a local container, in a
+ * virtual machine on a Mac, or on a Windows PC in a Linux of its own. A
  * value this build does not know stays shown, as an option of its own.
  */
 export function RunsInControl({
@@ -104,7 +110,8 @@ export function RunsInControl({
       onChange={(event) => onChoose(runsInSchema.parse(event.target.value || null))}
     >
       <option value="">{runsInLabel(null)}</option>
-      <optgroup label={m.settingsProjectsRunsInContainer()}>{options(CONTAINER_APPS)}</optgroup>
+      <optgroup label={m.settingsProjectsRunsInContainer()}>{options(CONTAINERS)}</optgroup>
+      <optgroup label={m.settingsProjectsRunsInGuest()}>{options(GUESTS)}</optgroup>
       {onWindows.length > 0 && (
         <optgroup label={m.settingsProjectsRunsInWindows()}>{options(onWindows)}</optgroup>
       )}

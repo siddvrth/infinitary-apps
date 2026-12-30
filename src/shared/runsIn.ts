@@ -1,17 +1,20 @@
 import { z } from "zod";
 
-/** The container apps of a Mac and of Linux: what a side from before `windows-linux.md` knows. */
-const containerAppSchema = z.enum(["docker", "podman", "container"]);
 /** What gives a Windows PC a Linux for each task: a WSL distribution, or a virtual machine of Hyper-V. */
 const windowsRuntimeSchema = z.enum(["wsl", "hyperv"]);
 
 /**
  * Where a project's crewmates run their commands (docs/worker-environments.md):
- * `null` is a working copy on the computer, the default, and each name is the
- * local runtime that holds a container, or on a Windows PC a Linux, for each task.
+ * `null` is a working copy on the computer, the default, and each other name is
+ * the local program that holds a container, or a virtual machine or a Linux of
+ * its own, for each task.
  */
 export const containerRuntimeSchema = z.enum([
-  ...containerAppSchema.options,
+  "docker",
+  "podman",
+  "container",
+  "tart-linux",
+  "tart-macos",
   ...windowsRuntimeSchema.options,
 ]);
 export type ContainerRuntime = z.infer<typeof containerRuntimeSchema>;
@@ -20,19 +23,40 @@ export type WindowsRuntime = z.infer<typeof windowsRuntimeSchema>;
 export const runsInSchema = containerRuntimeSchema.nullable();
 export type RunsIn = z.infer<typeof runsInSchema>;
 
-export const CONTAINER_APPS = containerAppSchema.options;
 export const WINDOWS_RUNTIMES = windowsRuntimeSchema.options;
 export const CONTAINER_RUNTIMES = containerRuntimeSchema.options;
 
 export const isWindowsRuntime = (runtime: ContainerRuntime): runtime is WindowsRuntime =>
   windowsRuntimeSchema.safeParse(runtime).success;
 
-/** The runtimes' own names. */
+/** Whether it is one of Tart's, which hold a Linux or a macOS on a Mac. */
+export const isGuest = (runtime: ContainerRuntime) =>
+  runtime === "tart-linux" || runtime === "tart-macos";
+
+/** Whether it holds a task in a virtual machine, and not in a container. */
+export const isVirtualMachine = (runtime: ContainerRuntime) =>
+  isGuest(runtime) || runtime === "hyperv";
+
+/** The program a person installs or turns on for each. */
+// i18n-exempt: product names, the same in every language
+export const RUNTIME_APPS: Readonly<Record<ContainerRuntime, string>> = {
+  docker: "Docker",
+  podman: "Podman",
+  container: "Apple container",
+  "tart-linux": "Tart",
+  "tart-macos": "Tart",
+  wsl: "WSL",
+  hyperv: "Hyper-V",
+};
+
+/** Each choice's own name. */
 // i18n-exempt: product names, the same in every language
 export const RUNTIME_NAMES: Readonly<Record<ContainerRuntime, string>> = {
   docker: "Docker",
   podman: "Podman",
   container: "Apple container",
+  "tart-linux": "Tart (Linux)",
+  "tart-macos": "Tart (macOS)",
   wsl: "WSL",
   hyperv: "Hyper-V",
 };
@@ -54,31 +78,28 @@ export const runtimeFactSchema = z.object({
    * `stopped`: installed, and its engine or service does not answer; for WSL and Hyper-V, Windows did not answer.
    * `needs-access`: Windows lets only a member of its Hyper-V Administrators use it.
    * `needs-git`: Hyper-V is reached with the ssh of Git for Windows, which is not there.
-   * `unsupported`: this system cannot have it.
+   * `unsupported`: a computer it cannot run on.
    */
   state: z.enum(["ready", "stopped", "missing", "needs-access", "needs-git", "unsupported"]),
 });
 export type RuntimeFact = z.infer<typeof runtimeFactSchema>;
 
-/** The same of a container app alone, as a side from before `windows-linux.md` reads it. */
-export const containerAppFactSchema = z.object({
-  runtime: containerAppSchema,
-  state: z.enum(["ready", "stopped", "missing", "unsupported"]),
+/**
+ * Asks for the virtual machine apps too, and for WSL and Hyper-V: a side from
+ * before either could not read them (`tart-guests.md`, `windows-linux.md`).
+ */
+export const guestsTooSchema = z.object({
+  guests: z.literal(true),
+  windows: z.literal(true).optional(),
 });
-export type ContainerAppFact = z.infer<typeof containerAppFactSchema>;
+export type GuestsToo = z.infer<typeof guestsTooSchema>;
 
-/** The orders that ask a computer that runs work how its runtimes are now (`container-app-states.md`, `windows-linux.md`). */
+/** The order that asks a computer that runs work how its container apps are now (`container-app-states.md`). */
 export const CONTAINER_APPS_ORDER = "inf:computer:container-apps";
-export const RUNTIMES_ORDER = "inf:computer:runtimes";
 export const containerAppOrders = {
   [CONTAINER_APPS_ORDER]: {
     effect: "read",
-    request: z.tuple([]),
-    response: z.array(containerAppFactSchema),
-  },
-  [RUNTIMES_ORDER]: {
-    effect: "read",
-    request: z.tuple([]),
+    request: z.tuple([guestsTooSchema.optional()]),
     response: z.array(runtimeFactSchema),
   },
 } as const;

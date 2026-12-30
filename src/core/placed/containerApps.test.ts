@@ -1,19 +1,18 @@
-import type { ContainerRuntime, RuntimeFact } from "@shared/runsIn";
+import type { ContainerRuntime, GuestsToo, RuntimeFact } from "@shared/runsIn";
 import { describe, expect, it } from "vitest";
-import { CONTAINER_APP_STATES, containerAppsIn, runtimesOf } from "./containerApps";
-import { WINDOWS_LINUX } from "./placedSpecs";
+import { CONTAINER_APP_STATES, containerAppsOf } from "./containerApps";
 
 /**
  * Settings asks the project's chosen computer how its container apps are, and
  * shows no state for one that cannot say (the captain's answer to INF-19653's
- * review question, INF-18976). A PC's WSL and Hyper-V are asked for with an
- * order of their own, so a computer from before them still answers for its
- * container apps (INF-18979).
+ * review question, INF-18976).
  */
 const HOME_STATES: Record<ContainerRuntime, RuntimeFact["state"]> = {
   docker: "ready",
   podman: "missing",
   container: "stopped",
+  "tart-linux": "ready",
+  "tart-macos": "ready",
   wsl: "unsupported",
   hyperv: "unsupported",
 };
@@ -33,14 +32,15 @@ const THERE: RuntimeFact[] = [
 function asked(
   deviceId: string | null,
   there: {
-    guests?: boolean;
+    more?: GuestsToo;
     inReach?: boolean;
     changes?: string[];
     answer?: () => Promise<unknown>;
   } = {},
 ) {
   const asks: unknown[][] = [];
-  const answer = runtimesOf(deviceId, {
+  const answer = containerAppsOf(deviceId, {
+    ...(there.more && { more: there.more }),
     fact: async (runtime) => ({ runtime, state: HOME_STATES[runtime] }),
     work: {
       inReach: () => there.inReach ?? true,
@@ -62,8 +62,6 @@ describe("a computer's container apps", () => {
       { runtime: "docker", state: "ready" },
       { runtime: "podman", state: "missing" },
       { runtime: "container", state: "stopped" },
-      { runtime: "wsl", state: "unsupported" },
-      { runtime: "hyperv", state: "unsupported" },
     ]);
     expect(asks).toEqual([]);
   });
@@ -74,13 +72,34 @@ describe("a computer's container apps", () => {
     expect(asks).toEqual([["mini", "inf:computer:container-apps", []]]);
   });
 
-  it("are asked with Windows' own of a computer that knows them", async () => {
-    const changes = [CONTAINER_APP_STATES, WINDOWS_LINUX];
-    const { answer, asks } = asked("pc", { changes, answer: async () => PC });
+  // INF-18978 and INF-18979: a project may run in a virtual machine, WSL or Hyper-V, and a side from
+  // before each reads a list with one in it as no answer at all (docs/contract.md, "The version rule":
+  // a new member of a closed set).
+  it("name what came later only to an asker that knows it, and ask only a computer that does", async () => {
+    const containers = ["docker", "podman", "container"];
+    const guests = ["tart-linux", "tart-macos"];
+    const names = async (more?: GuestsToo) =>
+      (await asked(null, { ...(more && { more }) }).answer)?.map(({ runtime }) => runtime);
+    expect(await names()).toEqual(containers);
+    expect(await names({ guests: true })).toEqual([...containers, ...guests]);
+    const all = { guests: true, windows: true } as const;
+    expect(await names(all)).toEqual([...containers, ...guests, "wsl", "hyperv"]);
+    const orders = async (...changes: string[]) => {
+      const { answer, asks } = asked("mini", {
+        more: all,
+        changes: [CONTAINER_APP_STATES, ...changes],
+      });
+      await answer;
+      return asks.map((ask) => ask[2]);
+    };
+    expect(await orders()).toEqual([[]]);
+    expect(await orders("tart-guests")).toEqual([[{ guests: true }]]);
+    expect(await orders("tart-guests", "windows-linux")).toEqual([[all]]);
+  });
+
+  it("carry what a Windows PC says of WSL and Hyper-V", async () => {
+    const { answer } = asked("pc", { answer: async () => PC });
     expect(await answer).toEqual(PC);
-    expect(asks).toEqual([["pc", "inf:computer:runtimes", []]]);
-    // A side from before them hears of the rest alone.
-    expect(containerAppsIn(PC)).toEqual(PC.slice(0, 3));
   });
 
   it("are not asked of a computer out of reach or from before the read", async () => {
