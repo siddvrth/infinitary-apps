@@ -650,6 +650,7 @@ export class StandingDirections {
                   }
                 : row,
             ),
+            waiting.kind,
             at,
           );
         store.askDirection(row.id);
