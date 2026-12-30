@@ -3,7 +3,8 @@
 Infinitary drafts an open standard for the places an agent orchestrator's workers run: containers, virtual machines and cloud sandboxes.
 The standard's own text is `worker-environments/README.md`, and it speaks to every orchestrator, not to this app.
 This page owns how the app holds to it.
-A project can keep its crew's commands in a local container, in a virtual machine on a Mac, or on a Windows PC in a Linux of WSL's or Hyper-V's (below, "In the app"); cloud sandboxes have no place in the app yet.
+A project can keep its crew's commands in a local container, in a virtual machine on a Mac, or on a Windows PC in a Linux of WSL's or Hyper-V's (below, "In the app").
+Cloud sandboxes have no place in the app yet.
 
 ## What is where
 
