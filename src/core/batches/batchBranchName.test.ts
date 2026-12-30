@@ -296,14 +296,14 @@ describe("a workflow that does not start on the first batch under another branch
 
 /** What a check of CI did in a batch: a job its own condition leaves out reads as skipped. */
 const DID = ["ran", "skipped", "absent"] as const;
-type Did = (typeof DID)[number];
+const DID_NOW = [...DID, "failed"] as const;
+type Did = (typeof DID_NOW)[number];
+const STATES = { ran: "success", skipped: "skipped", failed: "failure" } as const;
 
 /** Both workflows of a batch, CI with two checks that did `browser` and `unit`. */
 const reading = (browser: Did, unit: Did): ForgeCheck[] => [
   ...Object.entries({ "Browser tests": browser, "Unit tests": unit }).flatMap(([name, did]) =>
-    did === "absent"
-      ? []
-      : [{ ...job(did === "ran" ? "success" : "skipped", BATCH), name } satisfies ForgeCheck],
+    did === "absent" ? [] : [{ ...job(STATES[did], BATCH), name }],
   ),
   ...REVIEW_ONLY,
 ];
@@ -347,31 +347,40 @@ describe("a check that is only skipped on the first batch under another branch n
     expect(home.host.merges).toHaveLength(3);
   });
 
-  // Bounded check: two checks of one workflow, each run, skipped or absent in the last batch and
-  // in this one, on the real Batches over its stand-in host.
+  // Bounded check: two checks of one workflow, each run, skipped or absent in the last batch, and
+  // any of those or failed in this one, on the real Batches over its stand-in host.
   for (const [index, name] of [
     [1, "under another name"],
     [0, "under the same name"],
   ] as const)
-    it(`holds a batch ${name} for just what the last batch ran and it did not, whatever its two checks did in each`, async () => {
-      const both = DID.flatMap((browser) => DID.map((unit) => [browser, unit] as const));
-      for (const last of both)
-        for (const present of both) {
-          const unrun: string[] = [];
-          const known = last.some((did) => did !== "absent");
-          if (index === 1 && known) {
-            if (present.every((did) => did === "absent")) unrun.push("CI");
-            if (present[0] === "skipped" && last[0] !== "skipped") unrun.push("Browser tests");
-            if (present[1] === "skipped" && last[1] !== "skipped") unrun.push("Unit tests");
-          }
+    it(`holds a batch ${name} for a failed check and for just what the last batch ran and it did not, suspecting a rule only where none of them failed`, async () => {
+      const pairs = <D extends Did>(did: readonly D[]) =>
+        did.flatMap((browser) => did.map((unit) => [browser, unit] as const));
+      for (const last of pairs(DID))
+        for (const present of pairs(DID_NOW)) {
+          const names = ["Browser tests", "Unit tests"];
+          const failing = names.filter((_, at) => present[at] === "failed");
+          const known = index === 1 && last.some((did) => did !== "absent");
+          const started = present.some((did) => did !== "absent");
+          const skipped = names.filter(
+            (_, at) => known && present[at] === "skipped" && last[at] !== "skipped",
+          );
+          const held = [
+            ...failing,
+            ...skipped.map((check) => `${check} (skipped)`),
+            ...(known && !started ? ["CI (not started)"] : []),
+          ];
+          const suspected = failing.length ? [] : known && !started ? ["CI"] : skipped;
 
           const home = await secondBatch(index, [SECOND], reading(...last));
           home.host.report(reading(...present));
           home.advance(WORKFLOWS_WAIT_MS);
           await home.pass();
           const order = `${last.join(", ")} before; ${present.join(", ")} now`;
-          expect(home.record().open?.hold?.notStarted?.checks ?? [], order).toEqual(unrun);
-          expect(home.host.merges, order).toHaveLength(unrun.length ? 1 : 2);
+          const hold = home.record().open?.hold;
+          expect([...(hold?.checks ?? [])].sort(), order).toEqual(held.sort());
+          expect(hold?.notStarted?.checks ?? [], order).toEqual(suspected);
+          expect(home.host.merges, order).toHaveLength(held.length ? 1 : 2);
         }
     }, 60_000);
 });

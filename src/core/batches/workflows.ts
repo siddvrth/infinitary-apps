@@ -7,7 +7,10 @@ import { awaitingWorkflows, lackingWorkflows, mayStillRegister } from "../forge/
 /** A workflow a batch's checks ran, by the host's id for it and the event that started it. */
 export type BatchWorkflow = NonNullable<BatchRecord["workflows"]>[number];
 
-/** A check as a batch counts it; `unrun` names the workflow or check of the last batch's that a row of the app's own says did not run. */
+/**
+ * A check as a batch counts it. `unrun` is on a row the app adds for what the last batch ran and
+ * a rule on that batch's branch name may have kept from running here: that workflow or check.
+ */
 export type BatchItem = ForgeCheck & { unrun?: string };
 
 const same = (
@@ -133,22 +136,25 @@ function neverStarted(items: readonly ForgeCheck[], expected?: BatchWorkflow[]):
  * One failed row for each check of the `expected` workflows that `items` skip and the reading
  * those come from did not. It is told by the skipped name, never by one that ran: a matrix job,
  * or one that calls another workflow, goes by a shorter name of its own while it is skipped.
+ * Beside a failed check of its workflow no rule is suspected: the host skips the jobs that need it.
  */
 function newlySkipped(items: readonly ForgeCheck[], expected: BatchWorkflow[] = []): BatchItem[] {
-  return expected.flatMap(({ workflow, event, name: workflowName, skipped = [] }) =>
-    skippedIn(items, { workflow, event })
+  return expected.flatMap((last) => {
+    const { workflow, event, name: workflowName, skipped = [] } = last;
+    const failed = items.some((item) => same(item, last) && isRedCheckState(item.state));
+    return skippedIn(items, last)
       .filter((name) => !skipped.includes(name))
       .map((name) => ({
         // i18n-exempt: a check row named as a workflow that never started is
         name: `${name} (skipped)`,
-        state: "failure",
-        awaited: true,
-        unrun: name,
+        state: "failure" as const,
+        awaited: true as const,
+        ...(failed ? {} : { unrun: name }),
         workflow,
         workflowName,
         event,
-      })),
-  );
+      }));
+  });
 }
 
 /** What a hold says of what did not run on `branch`, the first under its name. */
