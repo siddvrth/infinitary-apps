@@ -127,3 +127,33 @@ describe("a held batch whose merge the host never confirmed, in Settings", () =>
     );
   });
 });
+
+// Intent: INF-23273, "Hold the batch and name the check that skipped", and the project's rule that
+// a line never lists check names (`namedCheck`): the fold under it does.
+describe("a batch held for what did not run on its newly named branch, in Settings", () => {
+  const summary = (...names: string[]) =>
+    BATCH_HOLD_WORDS.summary(
+      {
+        at: 2_000,
+        head: "9f1e2d3c4b5a69788796a5b4c3d2e1f0a9b8c7d6",
+        reason: "checks",
+        checks: names.map((name) => `${name} (skipped)`),
+        notRun: names,
+        notStarted: { checks: names, branch: "acme/batch-3f9c21d7", before: "infinitary-batch/" },
+      },
+      "12:03 PM",
+      2,
+    );
+
+  it("names the one check, its branch and the earlier name", () => {
+    expect(summary("Browser tests (Linux)")).toBe(
+      "Held since 12:03 PM: Browser tests (Linux) did not run on this batch's branch, acme/batch-3f9c21d7. The last batch's branch started with infinitary-batch/, so a rule may still name that. Add the new name to the rule, then try again.",
+    );
+  });
+
+  it("only counts several", () => {
+    expect(summary("Build (Linux)", "Browser tests (Linux)", "Unit tests (Linux)")).toBe(
+      "Held since 12:03 PM: 3 checks did not run on this batch's branch, acme/batch-3f9c21d7. The last batch's branch started with infinitary-batch/, so a rule may still name that. Add the new name to the rule, then try again.",
+    );
+  });
+});

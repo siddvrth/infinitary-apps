@@ -2541,7 +2541,15 @@ Start now, Pause and Resume are answered before their turn comes: each is saved 
 A pass that takes a minute or longer logs one line with the time each of its phases took, all its starts added up and the phases it left for a write named `restarted` (`passPhases`).
 The order rules are checked over every sequence of up to six events in `turns.bounded.test.ts` and `turns.reads.bounded.test.ts`.
 On `Batches` itself, `batches.offers.bounded.test.ts` and `batches.serial.test.ts` check them.
-Checks all passed or skipped, with the host reading the pull request as mergeable, merge it; a reading where no check ran, none at all or only skipped ones, counts as passed only on a host that runs no checks, or in a project recorded as running none a minute after the batch's push ("A project with no checks"); a member's declaration for its own branch never counts for the batch.
+Checks all passed or skipped,
+with the host reading the pull request as mergeable,
+merge it,
+but for a check only skipped on the first batch under another branch name ("A project's batch branch name");
+a reading where no check ran,
+none at all or only skipped ones,
+counts as passed only on a host that runs no checks,
+or in a project recorded as running none a minute after the batch's push ("A project with no checks");
+a member's declaration for its own branch never counts for the batch.
 A held batch's early run reads its run's commit by the same rule, from that run's push.
 On GitHub the batch's checks are the runs its pull request and the push of its own branch started,
 so a project can check a batch by either,
@@ -3789,6 +3797,7 @@ So does a check of such a workflow that this batch only skips and the last finis
 a `pull_request` workflow has no trigger on the pull request's own branch, so a rule on that name sits in a job's `if`, and GitHub reports the job skipped, which counts as passed anywhere else.
 Which condition skipped it is not in the reading, so a check that rightly skips, for the paths a batch changes, holds that one batch too.
 Beside a failed check of the same workflow it is held by name but no rule is suspected, since GitHub skips the jobs that need a failed one.
+The feed's line and Settings name the one that did not run, and only count several, which the checks fold in Settings lists.
 Either is answered as any hold is,
 and whoever repairs it is told that a rule on the old name is the likely cause,
 and to declare the version passed where its changes rightly leave a check out (`notStartedCause`).

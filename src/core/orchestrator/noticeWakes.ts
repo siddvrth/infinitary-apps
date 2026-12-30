@@ -308,7 +308,7 @@ export type NoticeFacts =
       head: string;
       /** The failed checks' names. */
       checks: string[];
-      /** The workflows that never started on its newly named branch (`BatchHold.notStarted`). */
+      /** The workflows and checks that did not run on its newly named branch (`BatchHold.notStarted`). */
       notStarted?: NonNullable<BatchHold["notStarted"]>;
       /**
        * The changes the batch carries, in its order, each with its earlier

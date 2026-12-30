@@ -2180,7 +2180,11 @@
     "plural": "count",
     "other": "從 {since} 起暫緩：有變更無法納入，所以有 {count} 項已核准的變更在等待。這段期間你核准的變更會排在它後面。"
   },
-  "settingsProjectsBatchHeldNotStarted": "從 {since} 起暫緩：{checks} 沒有在這個批次的分支 {branch} 上執行。上一個批次的分支以 {before} 開頭，可能還有規則寫著那個名稱。請把新名稱加進規則，然後再試一次。",
+  "settingsProjectsBatchHeldNotStarted": "從 {since} 起暫緩：{check} 沒有在這個批次的分支 {branch} 上執行。上一個批次的分支以 {before} 開頭，可能還有規則寫著那個名稱。請把新名稱加進規則，然後再試一次。",
+  "settingsProjectsBatchHeldNotStartedMany": {
+    "plural": "count",
+    "other": "從 {since} 起暫緩：{count} 項檢查沒有在這個批次的分支 {branch} 上執行。上一個批次的分支以 {before} 開頭，可能還有規則寫著那個名稱。請把新名稱加進規則，然後再試一次。"
+  },
   "settingsProjectsBatchHeldRefused": "從 {since} 起暫緩：合併在專案所在處遭到拒絕：{detail}",
   "settingsProjectsBatchHeldRules": "從 {since} 起暫緩：檢查已通過，但專案所在處有一條規則擋下它，例如必要的審查。等這條規則放行後，它就會自行合併。",
   "settingsProjectsBatchHeldSince": {

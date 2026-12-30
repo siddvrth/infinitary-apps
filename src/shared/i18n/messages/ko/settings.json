@@ -2174,7 +2174,11 @@
     "plural": "count",
     "other": "{since}부터 보류 중: 변경을 함께 담지 못해서 승인된 변경 {count}개가 기다려요. 그동안 승인한 변경은 그 뒤에 줄을 서요."
   },
-  "settingsProjectsBatchHeldNotStarted": "{since}부터 보류 중: 이 일괄 끌어오기 요청의 분기 {branch}에서 {checks}이(가) 실행되지 않았어요. 지난번 분기는 {before}(으)로 시작했으니, 아직 그 이름을 쓰는 규칙이 있을 수 있어요. 규칙에 새 이름을 추가한 다음 다시 시도하세요.",
+  "settingsProjectsBatchHeldNotStarted": "{since}부터 보류 중: 이 일괄 끌어오기 요청의 분기 {branch}에서 {check}이(가) 실행되지 않았어요. 지난번 분기는 {before}(으)로 시작했으니, 아직 그 이름을 쓰는 규칙이 있을 수 있어요. 규칙에 새 이름을 추가한 다음 다시 시도하세요.",
+  "settingsProjectsBatchHeldNotStartedMany": {
+    "plural": "count",
+    "other": "{since}부터 보류 중: 이 일괄 끌어오기 요청의 분기 {branch}에서 검사 {count}개가 실행되지 않았어요. 지난번 분기는 {before}(으)로 시작했으니, 아직 그 이름을 쓰는 규칙이 있을 수 있어요. 규칙에 새 이름을 추가한 다음 다시 시도하세요."
+  },
   "settingsProjectsBatchHeldRefused": "{since}부터 보류 중: 프로젝트가 있는 곳에서 병합을 거부했어요: {detail}",
   "settingsProjectsBatchHeldRules": "{since}부터 보류 중: 검사는 통과했지만, 필수 검토 같은 프로젝트가 있는 곳의 규칙이 막고 있어요. 그 규칙이 허용하면 저절로 병합돼요.",
   "settingsProjectsBatchHeldSince": {

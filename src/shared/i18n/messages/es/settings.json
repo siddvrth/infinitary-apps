@@ -2276,7 +2276,13 @@
     "many": "Retenido desde las {since}: no se pudo incluir un cambio, así que {count} de cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
     "other": "Retenido desde las {since}: no se pudo incluir un cambio, así que {count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él."
   },
-  "settingsProjectsBatchHeldNotStarted": "Retenido desde las {since}: {checks} no se ejecutó en la rama de este lote, {branch}. La rama del lote anterior empezaba por {before}, así que puede que una regla aún la nombre así. Agrega el nombre nuevo a la regla y vuelve a intentarlo.",
+  "settingsProjectsBatchHeldNotStarted": "Retenido desde las {since}: {check} no se ejecutó en la rama de este lote, {branch}. La rama del lote anterior empezaba por {before}, así que puede que una regla aún la nombre así. Agrega el nombre nuevo a la regla y vuelve a intentarlo.",
+  "settingsProjectsBatchHeldNotStartedMany": {
+    "plural": "count",
+    "one": "Retenido desde las {since}: {count} comprobación no se ejecutó en la rama de este lote, {branch}. La rama del lote anterior empezaba por {before}, así que puede que una regla aún la nombre así. Agrega el nombre nuevo a la regla y vuelve a intentarlo.",
+    "many": "Retenido desde las {since}: {count} comprobaciones no se ejecutaron en la rama de este lote, {branch}. La rama del lote anterior empezaba por {before}, así que puede que una regla aún la nombre así. Agrega el nombre nuevo a la regla y vuelve a intentarlo.",
+    "other": "Retenido desde las {since}: {count} comprobaciones no se ejecutaron en la rama de este lote, {branch}. La rama del lote anterior empezaba por {before}, así que puede que una regla aún la nombre así. Agrega el nombre nuevo a la regla y vuelve a intentarlo."
+  },
   "settingsProjectsBatchHeldRefused": "Retenido desde las {since}: la fusión se rechazó donde se aloja el proyecto: {detail}",
   "settingsProjectsBatchHeldRules": "Retenido desde las {since}: sus comprobaciones se superaron, pero lo retiene una regla donde se aloja el proyecto, como una revisión obligatoria. Se fusiona solo en cuanto esa regla lo permita.",
   "settingsProjectsBatchHeldSince": {

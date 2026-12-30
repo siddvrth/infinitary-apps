@@ -2228,7 +2228,12 @@
     "one": "Seit {since} angehalten: Eine Änderung konnte nicht übernommen werden, deshalb wartet eine bestätigte Änderung. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.",
     "other": "Seit {since} angehalten: Eine Änderung konnte nicht übernommen werden, deshalb warten {count} bestätigte Änderungen. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe."
   },
-  "settingsProjectsBatchHeldNotStarted": "Seit {since} angehalten: {checks} ist auf dem Branch dieses Bündels, {branch}, nicht gelaufen. Der Branch des letzten Bündels begann mit {before}, eine Regel nennt also vielleicht noch diesen Namen. Ergänze den neuen Namen in der Regel und versuch es dann noch einmal.",
+  "settingsProjectsBatchHeldNotStarted": "Seit {since} angehalten: {check} ist auf dem Branch dieses Bündels, {branch}, nicht gelaufen. Der Branch des letzten Bündels begann mit {before}, eine Regel nennt also vielleicht noch diesen Namen. Ergänze den neuen Namen in der Regel und versuch es dann noch einmal.",
+  "settingsProjectsBatchHeldNotStartedMany": {
+    "plural": "count",
+    "one": "Seit {since} angehalten: {count} Überprüfung ist auf dem Branch dieses Bündels, {branch}, nicht gelaufen. Der Branch des letzten Bündels begann mit {before}, eine Regel nennt also vielleicht noch diesen Namen. Ergänze den neuen Namen in der Regel und versuch es dann noch einmal.",
+    "other": "Seit {since} angehalten: {count} Überprüfungen sind auf dem Branch dieses Bündels, {branch}, nicht gelaufen. Der Branch des letzten Bündels begann mit {before}, eine Regel nennt also vielleicht noch diesen Namen. Ergänze den neuen Namen in der Regel und versuch es dann noch einmal."
+  },
   "settingsProjectsBatchHeldRefused": "Seit {since} angehalten: Das Zusammenführen wurde dort, wo das Projekt liegt, abgelehnt: {detail}",
   "settingsProjectsBatchHeldRules": "Seit {since} angehalten: Die Überprüfungen waren erfolgreich, aber eine Regel dort, wo das Projekt liegt, hält das Bündel zurück, zum Beispiel ein erforderliches Review. Es wird von selbst zusammengeführt, sobald diese Regel es durchlässt.",
   "settingsProjectsBatchHeldSince": {

@@ -2180,7 +2180,11 @@
     "plural": "count",
     "other": "Tạm giữ từ {since}: một thay đổi không thể đưa vào lô nên {count} thay đổi đã duyệt đang chờ. Các thay đổi bạn duyệt trong lúc này sẽ xếp hàng phía sau."
   },
-  "settingsProjectsBatchHeldNotStarted": "Tạm giữ từ {since}: {checks} không chạy trên nhánh của lô này, {branch}. Nhánh của lô trước bắt đầu bằng {before}, nên có thể một quy tắc vẫn dùng tên đó. Hãy thêm tên mới vào quy tắc, rồi thử lại.",
+  "settingsProjectsBatchHeldNotStarted": "Tạm giữ từ {since}: {check} không chạy trên nhánh của lô này, {branch}. Nhánh của lô trước bắt đầu bằng {before}, nên có thể một quy tắc vẫn dùng tên đó. Hãy thêm tên mới vào quy tắc, rồi thử lại.",
+  "settingsProjectsBatchHeldNotStartedMany": {
+    "plural": "count",
+    "other": "Tạm giữ từ {since}: {count} kiểm tra không chạy trên nhánh của lô này, {branch}. Nhánh của lô trước bắt đầu bằng {before}, nên có thể một quy tắc vẫn dùng tên đó. Hãy thêm tên mới vào quy tắc, rồi thử lại."
+  },
   "settingsProjectsBatchHeldRefused": "Tạm giữ từ {since}: thao tác gộp bị từ chối tại nơi lưu trữ dự án: {detail}",
   "settingsProjectsBatchHeldRules": "Tạm giữ từ {since}: các kiểm tra đã đạt, nhưng một quy tắc tại nơi lưu trữ dự án đang giữ lại, chẳng hạn yêu cầu rà soát. Lô sẽ tự động gộp ngay khi quy tắc đó cho phép.",
   "settingsProjectsBatchHeldSince": {

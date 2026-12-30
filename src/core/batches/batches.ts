@@ -1267,7 +1267,8 @@ export class Batches {
     const [ran] = repo.noChecks ? checksThatRan(checks.items) : [];
     if (ran)
       this.options.repos.endNoChecks(repo.id, { check: ran.name, change: forge.label(change) });
-    // Every check passed or skipped is green. A reading where no check ran - none at
+    // Every check passed or skipped is green, but for what the first batch under another
+    // branch name lacks or skips (`batchItems`). A reading where no check ran - none at
     // all, or only skipped ones - is green only on a host with no checks, or in a
     // project recorded as running none a minute after this version's push; a member's
     // declaration covers its own branch, never the batch pull request's checks

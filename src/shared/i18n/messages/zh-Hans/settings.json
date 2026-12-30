@@ -2180,7 +2180,11 @@
     "plural": "count",
     "other": "自 {since} 起暂缓：有改动无法纳入，因此有 {count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。"
   },
-  "settingsProjectsBatchHeldNotStarted": "自 {since} 起暂缓：{checks} 没有在这个批量拉取请求的分支 {branch} 上运行。上一个批量拉取请求的分支以 {before} 开头，可能还有规则写着那个名字。请把新名字加进规则，然后重试。",
+  "settingsProjectsBatchHeldNotStarted": "自 {since} 起暂缓：{check} 没有在这个批量拉取请求的分支 {branch} 上运行。上一个批量拉取请求的分支以 {before} 开头，可能还有规则写着那个名字。请把新名字加进规则，然后重试。",
+  "settingsProjectsBatchHeldNotStartedMany": {
+    "plural": "count",
+    "other": "自 {since} 起暂缓：{count} 项检查没有在这个批量拉取请求的分支 {branch} 上运行。上一个批量拉取请求的分支以 {before} 开头，可能还有规则写着那个名字。请把新名字加进规则，然后重试。"
+  },
   "settingsProjectsBatchHeldRefused": "自 {since} 起暂缓：合并在项目托管处被拒绝：{detail}",
   "settingsProjectsBatchHeldRules": "自 {since} 起暂缓：检查已通过，但项目托管处的一条规则暂缓了它，例如必需的审查。等这条规则放行后，它会自行合并。",
   "settingsProjectsBatchHeldSince": {

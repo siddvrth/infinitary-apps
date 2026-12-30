@@ -2324,7 +2324,14 @@
     "many": "Zadržena od {since}: změnu se nepodařilo přenést do dávky, takže čeká {count} schválené změny. Změny, které mezitím schválíte, čekají v řadě za ní.",
     "other": "Zadržena od {since}: změnu se nepodařilo přenést do dávky, takže čeká {count} schválených změn. Změny, které mezitím schválíte, čekají v řadě za ní."
   },
-  "settingsProjectsBatchHeldNotStarted": "Zadržena od {since}: na větvi této dávky, {branch}, neproběhlo: {checks}. Větev poslední dávky začínala na {before}, takže to může mít některé pravidlo stále uvedené. Přidejte do pravidla nový název a zkuste to znovu.",
+  "settingsProjectsBatchHeldNotStarted": "Zadržena od {since}: na větvi této dávky, {branch}, neproběhlo: {check}. Větev poslední dávky začínala na {before}, takže to může mít některé pravidlo stále uvedené. Přidejte do pravidla nový název a zkuste to znovu.",
+  "settingsProjectsBatchHeldNotStartedMany": {
+    "plural": "count",
+    "one": "Zadržena od {since}: na větvi této dávky, {branch}, neproběhla {count} kontrola. Větev poslední dávky začínala na {before}, takže to může mít některé pravidlo stále uvedené. Přidejte do pravidla nový název a zkuste to znovu.",
+    "few": "Zadržena od {since}: na větvi této dávky, {branch}, neproběhly {count} kontroly. Větev poslední dávky začínala na {before}, takže to může mít některé pravidlo stále uvedené. Přidejte do pravidla nový název a zkuste to znovu.",
+    "many": "Zadržena od {since}: na větvi této dávky, {branch}, neproběhlo {count} kontroly. Větev poslední dávky začínala na {before}, takže to může mít některé pravidlo stále uvedené. Přidejte do pravidla nový název a zkuste to znovu.",
+    "other": "Zadržena od {since}: na větvi této dávky, {branch}, neproběhlo {count} kontrol. Větev poslední dávky začínala na {before}, takže to může mít některé pravidlo stále uvedené. Přidejte do pravidla nový název a zkuste to znovu."
+  },
   "settingsProjectsBatchHeldRefused": "Zadržena od {since}: sloučení bylo odmítnuto tam, kde projekt sídlí: {detail}",
   "settingsProjectsBatchHeldRules": "Zadržena od {since}: její kontroly prošly, ale zadržuje ji pravidlo tam, kde projekt sídlí, například povinné posouzení. Sloučí se sama, jakmile ji to pravidlo pustí.",
   "settingsProjectsBatchHeldSince": {

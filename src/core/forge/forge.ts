@@ -158,9 +158,10 @@ export type ForgeCheck = {
    */
   summary?: boolean;
   /**
-   * A `pending` row for a workflow the version is expected to run and has no
-   * run of yet (`awaitedWorkflows.ts`): the app's own marker, never a check
-   * that ran.
+   * A row for a workflow the version is expected to run and has no run of
+   * (`awaitedWorkflows.ts`), or for a check skipped on a batch's newly named
+   * branch (`batches/workflows.ts`): the app's own marker, never a check that
+   * ran.
    */
   awaited?: true;
   ref?: string;

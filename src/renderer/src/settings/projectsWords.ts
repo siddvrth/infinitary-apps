@@ -155,19 +155,25 @@ export const BATCH_HOLD_WORDS = {
   rules: (since: string) => m.settingsProjectsBatchHeldRules({ since }),
   /**
    * Why it holds, and since when. An unconfirmed hold carries `detail` too, so it is read
-   * first: the host never refused that merge. One failed check is named here; more of them, or
-   * cancelled ones, are said by the lead line and the checks fold beside it.
+   * first: the host never refused that merge. One failed check, or one that did not run on a
+   * newly named branch, is named here; more of them, or cancelled ones, are said by the lead line
+   * and the checks fold beside it.
    */
   summary: (hold: BatchHold, since: string, changes: number): string => {
     if (hold.reason === "checks") {
       const missing = onlyNotStarted(hold);
-      if (missing)
-        return m.settingsProjectsBatchHeldNotStarted({
-          since,
-          checks: formatList(missing.checks),
-          branch: missing.branch,
-          before: missing.before,
-        });
+      if (missing) {
+        const { branch, before } = missing;
+        const [check = "", ...more] = missing.checks;
+        return more.length
+          ? m.settingsProjectsBatchHeldNotStartedMany({
+              since,
+              count: missing.checks.length,
+              branch,
+              before,
+            })
+          : m.settingsProjectsBatchHeldNotStarted({ since, check, branch, before });
+      }
       if (hold.checks.length === 0 && hold.detail)
         return BATCH_HOLD_WORDS.notCarried(since, changes);
       return heldChecksList(hold)

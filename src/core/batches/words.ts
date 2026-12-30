@@ -24,12 +24,12 @@ export const BATCH_WORDS = {
   held: (project: string, label: string, held: ChecksHeld | undefined): Said => {
     if (!held?.checks.length) return said("feedBatchHeldUnnamed", { project, label });
     const missing = onlyNotStarted(held);
-    if (missing)
-      return said("feedBatchHeldNotStarted", {
-        project,
-        label,
-        checks: formatList(missing.checks),
-      });
+    if (missing) {
+      const [check = "", ...more] = missing.checks;
+      return more.length
+        ? said("feedBatchHeldNotStartedMany", { project, label, count: missing.checks.length })
+        : said("feedBatchHeldNotStarted", { project, label, check });
+    }
     const named = namedCheck(redChecks(held.checks, held.notRun, held.firstFailed));
     if ("count" in named)
       return said("feedBatchHeldNotPassed", { project, label, count: all(held) });
