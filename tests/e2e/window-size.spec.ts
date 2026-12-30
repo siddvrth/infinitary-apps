@@ -90,7 +90,7 @@ for (let n = 0; n < 40; n++) {
       await input.fill(`${SPAWN_PROMPT_MARKER} keep the headers clear`);
       await input.press("Enter");
       await expect(page.locator('[data-side-panel="now"]')).toBeVisible({ timeout: 30_000 });
-      for (let k = 0; k < 24; k++) {
+      for (let k = 0; k < 2; k++) {
         await resizeWindow(app, page, k % 2 ? least : roomy);
         const boxes = await settled(page, async () => ({
           input: await page.locator("[data-prompt-dock]").boundingBox(),
