@@ -45,6 +45,7 @@ import type { CrewCore } from "./crewCore";
 import type { LaneHold } from "./crewRuntime";
 import type { CrewmateRestart } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import type { CrewTurns } from "./crewTurns";
 import { premiumRetryPossible } from "./holds";
 import type { AccountHoldFacts, AccountServeability, TaskAccount } from "./idleAccountHolds";
 import { blockedText, gateText } from "./intake";

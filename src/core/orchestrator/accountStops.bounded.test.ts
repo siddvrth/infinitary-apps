@@ -28,6 +28,7 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { wakesThroughInbox } from "../../../tests/helpers/idleLadderHarness";
 import { crewAccountStop } from "../quota/accountStops";
 import { parseClaudeUsage } from "../quota/providers/claude";
 import type { AccountHeldNews, AccountServeability } from "./idleAccountHolds";
@@ -139,8 +140,11 @@ class Account {
 }
 
 /** A crewmate whose turn runs until it is asked to stop, and then ends as a session does once its call returned. */
-function workingCrewmate(): FakeCrewmate & { stops: number } {
-  const crewmate = Object.assign(fakeCrewmate(), { stops: 0 });
+function workingCrewmate(model: string): FakeCrewmate & { stops: number } {
+  const crewmate = Object.assign(
+    fakeCrewmate({ model: { provider: "anthropic-claude", id: model } }),
+    { stops: 0 },
+  );
   crewmate.stopSafely = async () => {
     crewmate.stops += 1;
     queueMicrotask(() => crewmate.finishPrompt());
@@ -152,21 +156,24 @@ function workingCrewmate(): FakeCrewmate & { stops: number } {
 async function working(model: string) {
   vi.setSystemTime(READ_AT);
   const account = new Account();
-  const crewmate = workingCrewmate();
+  const crewmate = workingCrewmate(model);
   const news: AccountHeldNews[] = [];
-  const h = setup(crewmate, {
-    accounts: {
-      selectForSpawn: () => ACCOUNT,
-      reselectForResume: (_taskId, accountId) => ({
-        ...(accountId ? { accountId } : {}),
-        changed: false,
-      }),
-      labelOf: () => "Personal",
-    },
-    routedModel: { provider: "anthropic-claude", id: model },
-    serveability: account.serveability(),
-    accountHeld: (held) => news.push(held),
-  });
+  // The hold's end is told from the wake that told of its start, so wakes go through the inbox.
+  const h = wakesThroughInbox(
+    setup(crewmate, {
+      accounts: {
+        selectForSpawn: () => ACCOUNT,
+        reselectForResume: (_taskId, accountId) => ({
+          ...(accountId ? { accountId } : {}),
+          changed: false,
+        }),
+        labelOf: () => "Personal",
+      },
+      routedModel: { provider: "anthropic-claude", id: model },
+      serveability: account.serveability(),
+      accountHeld: (held) => news.push(held),
+    }),
+  );
   const { taskId } = await h.supervisor.intake.commission({
     title: "Rewrite the importer",
     intent: intentOf("rewrite the importer"),
@@ -252,10 +259,9 @@ describe("what waits on the account", () => {
     const h = await working(OPUS);
     await h.does("pause");
     expect(h.supervisor.facts.laneHold(h.taskId)).toEqual({ kind: "account", paused: true });
-    const told = h.opWakes.map((sent) => sent.wake.facts);
-    expect(told.filter((fact) => fact.kind === "provider-cut-off")).toEqual([
-      expect.objectContaining({ class: "paused", provider: "Claude" }),
-    ]);
+    expect(
+      h.ops.filter((line) => line.includes("The captain paused the Claude account")),
+    ).toHaveLength(1);
     await h.supervisor.disposeAll();
   });
 
@@ -268,16 +274,15 @@ describe("what waits on the account", () => {
     const open = vi.fn(async () => h.crewmate);
     const fresh = reboot({ paths: h.paths, db: h.db, workspace: h.workspace }, open, {
       serveability: h.account.serveability(),
+      recordSort: (input) => input.effect?.(),
     });
-    fresh.attachFirstmate({
-      notifyOp: (wake) => ops.push(wake.facts.kind),
-    } as Parameters<typeof fresh.attachFirstmate>[0]);
+    wakesThroughInbox({ supervisor: fresh, inbox: h.inbox, ops });
     fresh.reconcileCutOffs();
     await fresh.watch.sweepInbox(Date.now());
     await tick();
     expect(fresh.facts.laneHeld(h.taskId)).toBe(true);
     expect(open).not.toHaveBeenCalled();
-    expect(ops).not.toContain("provider-cut-off");
+    expect(ops).toEqual([]);
     await fresh.disposeAll();
   });
 });

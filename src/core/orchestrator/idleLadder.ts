@@ -146,144 +146,143 @@ export type { RunningJob } from "./jobWakes";
 
 /** What the ladder needs from the supervisor that composes it. */
 export type IdleLadderHost = Pick<
-  import("./idleDependencySteers").DependencySteersHost,
-  "batchOf" | "stackDisposition" | "batchStanding"
-> &
-  AccountHoldFacts & {
-    /** The host's one clock (the ticker's). */
-    now: () => number;
-    tasks: TaskService;
-    inbox: InboxStore;
-    /** Guidance on the task's lane a turn will serve, inside its bound (`CrewFacts.servesTurn`). */
-    servesTurn(taskId: string, now: number): boolean;
-    runtime(
-      taskId: string,
-    ):
-      | Pick<
-          TaskRuntime,
-          | "turn"
-          | "crewmate"
-          | "answeredAt"
-          | "failedAt"
-          | "committed"
-          | "workRuns"
-          | "quietLook"
-          | "priorityTurn"
-        >
-      | undefined;
-    hasRunningJobs?: (taskId: string) => boolean;
-    oldestRunningJob?: (taskId: string) => RunningJob | undefined;
-    oldestBoundJob?: (taskId: string, now: number) => BoundJob | undefined;
-    /** The job its crewmate's words name, with its heavy run's wait (`crewJob`). */
-    crewJob?: (taskId: string, now: number) => CrewJob | undefined;
-    /** A run of the task waits in its computer's heavy-run line (`CrewSupervisorOptions.lineRun`). */
-    lineWaiting?: (taskId: string) => boolean;
-    openCards(): Iterable<Card>;
-    /** Where a card stands for the captain (`CardService.place`); on the stack when absent. */
-    place?(id: string): CardPlace | undefined;
-    heldMerge?(record: TaskRecord): HeldMergeFact | undefined;
-    /** A saved marked answer waits for explicit Done even after it was read. */
-    answerNoteForTask?(taskId: string): Card | undefined;
-    /** The task's open cards whose captain reply waits on their author, oldest first. */
-    threadsAwaitingAuthor(taskId: string): WakeNote[];
-    /** A merge card of its task's own change, and whether its interim line is posted (`ownMergeThread`). */
-    ownMergeCard?(cardId: string): { interim: boolean } | undefined;
-    /** A review task bypasses supervision; its builder is sorted like any task (INF-1876). */
-    bypassesSupervision(taskId: string): boolean;
-    notifyOp(wake: TypedWake, origin: ServedWakeOrigin, taskId?: string): void;
-    premiumCanServe?: () => boolean;
-    /**
-     * One ledger row per act, with its effect in the same transaction: the
-     * wake it sent, typed, or the line that records what went up instead.
-     */
-    recordSort(
-      taskId: string,
-      title: string,
-      wake: string | TypedWake,
-      verdict: "routine" | "captain",
-      reason: string,
-      rule: IdleRule,
-      effect: () => void,
-    ): void;
-    /** The supervisor's own steer on the task's durable lane (actor supervisor). */
-    steer(taskId: string, message: TypedWake): Promise<unknown>;
-    raiseCard(card: Card): void;
-    withdrawCard(id: string, resolution: string): void;
-    /** Whether a captain reply on an open card still waits for its answer. */
-    answerOwed(cardId: string): boolean;
-    /** The ready sweep's effects: a queued start, a dead wait's wake, containers, counts. */
-    dispatchQueuedTask(taskId: string): Promise<unknown>;
-    /** The crew is shut down, so a wake still being planned is not sent; absent = never. */
-    disposed?: () => boolean;
-    /**
-     * The task runs on a computer that runs work, out of reach or back and not
-     * yet caught up: its turn goes on there, unseen here. Absent = every task
-     * runs here.
-     */
-    outOfReach?: (taskId: string) => boolean;
-    /**
-     * The task's computer must be updated before it takes a turn
-     * (`CrewUpdates.waitsForUpdateThere`): its lane waits for that, not for
-     * its provider. Absent = no task waits so.
-     */
-    waitsForUpdate?: (taskId: string) => boolean;
-    /** Deliver a task lane's due rows now, resuming the task when no runtime holds it. */
-    deliverLane(taskId: string): void;
-    /**
-     * End an idle builder's conversation while its approved change rests
-     * (`CrewSessions.restBuilder`); false when it stays open. Absent = none ends.
-     */
-    restBuilder?: (taskId: string) => Promise<boolean>;
-    quotaGateCleared?: (
-      ref: string,
-      deviceId: string | null,
-      taskId: string,
-    ) => boolean | Promise<boolean>;
-    /**
-     * An Automatic task held on its own level's reset, which a computer other
-     * than this one may end first: only its choice reads that, so the sweep
-     * asks it again whatever this computer's quota says. Absent = none is.
-     */
-    heldOnItsLevel?: (record: TaskRecord) => boolean;
-    wakeDeadGate(record: TaskRecord, dead: TaskRecord): void;
-    /**
-     * Whether the first mate has not yet finished a turn on this task's close:
-     * its news still on the first mate's lane, or it closed in the turn still
-     * running. Absent = every close is handled.
-     */
-    closeUnhandled?(taskId: string): boolean;
-    /** Tell the first mate once of each approved plan whose chain was never filed; absent = none is told. */
-    remindUnfiledPlans?(): void;
-    completeContainers(): void;
-    broadcastCrewCounts(): void;
-    /** The host watches the task's checks for it (`./checkWatch.ts`); absent = nothing is watched. */
-    checksWatched?: (record: TaskRecord) => boolean;
-    /**
-     * The task's browser is in the captain's hands (docs/task-browser.md,
-     * "Taking control"); absent = no task has a browser.
-     */
-    browserWithCaptain?: (taskId: string) => boolean;
-    /**
-     * The captain's put-off on this task ("Not until…", INF-3846 piece 3)
-     * still holding the task (`PutOffs.witness`): `word` when every one waits
-     * for their word, else `wait`. Absent or undefined = none holds it.
-     */
-    putOff?: (taskId: string) => "wait" | "word" | undefined;
-    /**
-     * The tasks this task's put-offs wait to close, which count as its waits
-     * (`waitsOnUnstarted`): one nobody has started is the first mate's to start.
-     */
-    putOffAwaits?: (taskId: string) => TaskRecord[];
-    /** Whether this closed card is put off, so the row its click left stays open. */
-    cardPutOff?: (cardId: string) => boolean;
-    /**
-     * Every put-off that belongs to a task, in one read (`PutOffs.onTasks`):
-     * the next-move check reads it once a pass. Absent = none is kept.
-     */
-    putOffsOnTasks?: () => (KeptPutOff & { task: string })[];
-    /** The cards put off now (`PutOffs.cards`). Absent = none is kept. */
-    putOffCards?: () => Card[];
-  };
+  import("./idleDependencySteers").DependencySteersHost & AccountHoldFacts,
+  "batchOf" | "stackDisposition" | "batchStanding" | keyof AccountHoldFacts
+> & {
+  /** The host's one clock (the ticker's). */
+  now: () => number;
+  tasks: TaskService;
+  inbox: InboxStore;
+  /** Guidance on the task's lane a turn will serve, inside its bound (`CrewFacts.servesTurn`). */
+  servesTurn(taskId: string, now: number): boolean;
+  runtime(
+    taskId: string,
+  ):
+    | Pick<
+        TaskRuntime,
+        | "turn"
+        | "crewmate"
+        | "answeredAt"
+        | "failedAt"
+        | "committed"
+        | "workRuns"
+        | "quietLook"
+        | "priorityTurn"
+      >
+    | undefined;
+  hasRunningJobs?: (taskId: string) => boolean;
+  oldestRunningJob?: (taskId: string) => RunningJob | undefined;
+  oldestBoundJob?: (taskId: string, now: number) => BoundJob | undefined;
+  /** The job its crewmate's words name, with its heavy run's wait (`crewJob`). */
+  crewJob?: (taskId: string, now: number) => CrewJob | undefined;
+  /** A run of the task waits in its computer's heavy-run line (`CrewSupervisorOptions.lineRun`). */
+  lineWaiting?: (taskId: string) => boolean;
+  openCards(): Iterable<Card>;
+  /** Where a card stands for the captain (`CardService.place`); on the stack when absent. */
+  place?(id: string): CardPlace | undefined;
+  heldMerge?(record: TaskRecord): HeldMergeFact | undefined;
+  /** A saved marked answer waits for explicit Done even after it was read. */
+  answerNoteForTask?(taskId: string): Card | undefined;
+  /** The task's open cards whose captain reply waits on their author, oldest first. */
+  threadsAwaitingAuthor(taskId: string): WakeNote[];
+  /** A merge card of its task's own change, and whether its interim line is posted (`ownMergeThread`). */
+  ownMergeCard?(cardId: string): { interim: boolean } | undefined;
+  /** A review task bypasses supervision; its builder is sorted like any task (INF-1876). */
+  bypassesSupervision(taskId: string): boolean;
+  notifyOp(wake: TypedWake, origin: ServedWakeOrigin, taskId?: string): void;
+  premiumCanServe?: () => boolean;
+  /**
+   * One ledger row per act, with its effect in the same transaction: the
+   * wake it sent, typed, or the line that records what went up instead.
+   */
+  recordSort(
+    taskId: string,
+    title: string,
+    wake: string | TypedWake,
+    verdict: "routine" | "captain",
+    reason: string,
+    rule: IdleRule,
+    effect: () => void,
+  ): void;
+  /** The supervisor's own steer on the task's durable lane (actor supervisor). */
+  steer(taskId: string, message: TypedWake): Promise<unknown>;
+  raiseCard(card: Card): void;
+  withdrawCard(id: string, resolution: string): void;
+  /** Whether a captain reply on an open card still waits for its answer. */
+  answerOwed(cardId: string): boolean;
+  /** The ready sweep's effects: a queued start, a dead wait's wake, containers, counts. */
+  dispatchQueuedTask(taskId: string): Promise<unknown>;
+  /** The crew is shut down, so a wake still being planned is not sent; absent = never. */
+  disposed?: () => boolean;
+  /**
+   * The task runs on a computer that runs work, out of reach or back and not
+   * yet caught up: its turn goes on there, unseen here. Absent = every task
+   * runs here.
+   */
+  outOfReach?: (taskId: string) => boolean;
+  /**
+   * The task's computer must be updated before it takes a turn
+   * (`CrewUpdates.waitsForUpdateThere`): its lane waits for that, not for
+   * its provider. Absent = no task waits so.
+   */
+  waitsForUpdate?: (taskId: string) => boolean;
+  /** Deliver a task lane's due rows now, resuming the task when no runtime holds it. */
+  deliverLane(taskId: string): void;
+  /**
+   * End an idle builder's conversation while its approved change rests
+   * (`CrewSessions.restBuilder`); false when it stays open. Absent = none ends.
+   */
+  restBuilder?: (taskId: string) => Promise<boolean>;
+  quotaGateCleared?: (
+    ref: string,
+    deviceId: string | null,
+    taskId: string,
+  ) => boolean | Promise<boolean>;
+  /**
+   * An Automatic task held on its own level's reset, which a computer other
+   * than this one may end first: only its choice reads that, so the sweep
+   * asks it again whatever this computer's quota says. Absent = none is.
+   */
+  heldOnItsLevel?: (record: TaskRecord) => boolean;
+  wakeDeadGate(record: TaskRecord, dead: TaskRecord): void;
+  /**
+   * Whether the first mate has not yet finished a turn on this task's close:
+   * its news still on the first mate's lane, or it closed in the turn still
+   * running. Absent = every close is handled.
+   */
+  closeUnhandled?(taskId: string): boolean;
+  /** Tell the first mate once of each approved plan whose chain was never filed; absent = none is told. */
+  remindUnfiledPlans?(): void;
+  completeContainers(): void;
+  broadcastCrewCounts(): void;
+  /** The host watches the task's checks for it (`./checkWatch.ts`); absent = nothing is watched. */
+  checksWatched?: (record: TaskRecord) => boolean;
+  /**
+   * The task's browser is in the captain's hands (docs/task-browser.md,
+   * "Taking control"); absent = no task has a browser.
+   */
+  browserWithCaptain?: (taskId: string) => boolean;
+  /**
+   * The captain's put-off on this task ("Not until…", INF-3846 piece 3)
+   * still holding the task (`PutOffs.witness`): `word` when every one waits
+   * for their word, else `wait`. Absent or undefined = none holds it.
+   */
+  putOff?: (taskId: string) => "wait" | "word" | undefined;
+  /**
+   * The tasks this task's put-offs wait to close, which count as its waits
+   * (`waitsOnUnstarted`): one nobody has started is the first mate's to start.
+   */
+  putOffAwaits?: (taskId: string) => TaskRecord[];
+  /** Whether this closed card is put off, so the row its click left stays open. */
+  cardPutOff?: (cardId: string) => boolean;
+  /**
+   * Every put-off that belongs to a task, in one read (`PutOffs.onTasks`):
+   * the next-move check reads it once a pass. Absent = none is kept.
+   */
+  putOffsOnTasks?: () => (KeptPutOff & { task: string })[];
+  /** The cards put off now (`PutOffs.cards`). Absent = none is kept. */
+  putOffCards?: () => Card[];
+};
 
 export class IdleLadder {
   private readonly dependencyFact = Symbol("idle dependency waits");
