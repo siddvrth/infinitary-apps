@@ -37,14 +37,18 @@ function bodyMessage(words: string): string | undefined {
 
 /**
  * A message that reports a failure, with the client's private values taken
- * out of its words: those reach the feed, the task's record and cards. Any
- * other message is passed on as it is.
+ * out of its words: those reach the feed, the task's record and cards. Its
+ * other fields stay as they are, since the failure's class is read from them
+ * and a stand-in key can be any word, such as `true`. Any other message is
+ * passed on as it is.
  */
 export function failureSaid(message: unknown, shown: (text: string) => string): unknown {
   const { type, error, is_error } = (message ?? {}) as Record<string, unknown>;
   const failed = type === "result" ? is_error === true : type === "assistant" && Boolean(error);
   if (!failed) return message;
-  const written = JSON.stringify(message);
-  const clean = shown(written);
-  return clean === written ? message : JSON.parse(clean);
+  const clean = (words: unknown) => (typeof words === "string" ? shown(words) : words);
+  return JSON.parse(JSON.stringify(message), (field, value) => {
+    if (field === "errors" && Array.isArray(value)) return value.map(clean);
+    return field === "result" || field === "text" ? clean(value) : value;
+  });
 }

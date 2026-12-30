@@ -2113,6 +2113,7 @@
   "settingsPhoneSignInAction": "Přihlásit se",
   "settingsPhoneStoppedThere": "{reason} Integraci této automatizace znovu vyberte na počítači {home} v Nastavení → Automatizace.",
   "settingsPhoneTodayPartial": "Dnešní údaje jsou neúplné",
+  "settingsPhoneTryAgainOrSignIn": "Zkusit znovu nebo se přihlásit",
   "settingsPhoneUsageThere": "Nedávné úkoly a podrobnosti o jednotlivých modelech najdete na počítači {home} v Nastavení → Využití.",
   "settingsPhoneUseOnThere": "Nastavení „Použít pro“ jeho integrace vylučuje projekt tohoto pravidla, takže nečte žádné události. Změňte „Použít pro“ na počítači {home} v Nastavení → Integrace.",
   "settingsPlaceMissing": "Tento počítač nemá nastavení „{setting}“.",

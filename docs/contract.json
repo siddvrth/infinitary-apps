@@ -69277,6 +69277,38 @@
         ]
       }
     },
+    "inf:accounts:try-again": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 2
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      }
+    },
     "inf:accounts:remove": {
       "effect": "change",
       "reach": "views",

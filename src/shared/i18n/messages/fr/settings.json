@@ -2070,6 +2070,7 @@
   "settingsPhoneSignInAction": "Connectez-vous",
   "settingsPhoneStoppedThere": "{reason} Choisissez de nouveau son intégration dans Réglages → Automatisation sur {home}.",
   "settingsPhoneTodayPartial": "Aujourd’hui est incomplet",
+  "settingsPhoneTryAgainOrSignIn": "Réessayez ou connectez-vous",
   "settingsPhoneUsageThere": "Les tâches récentes et le détail de chaque modèle se trouvent dans Réglages → Utilisation sur {home}.",
   "settingsPhoneUseOnThere": "Le réglage « Utiliser pour » de son intégration exclut le projet de cette règle : elle ne lit aucun événement. Modifiez « Utiliser pour » dans Réglages → Intégrations sur {home}.",
   "settingsPlaceMissing": "Cet ordinateur n’a pas le réglage « {setting} ».",

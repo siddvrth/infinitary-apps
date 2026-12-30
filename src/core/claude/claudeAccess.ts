@@ -68,6 +68,12 @@ export type ClaudeAccessSettings = {
    * session, never handed to the client.
    */
   gateway?: ClaudeAccessSource;
+  /**
+   * The organization's own fixed keys, which the client reads by itself: known
+   * here only to be taken out of what it writes (`clientWordsShown`), never
+   * handed to it.
+   */
+  organizationKeys?: string[];
 };
 
 /** Those settings for one client start (`accessForClient`). */
@@ -86,6 +92,8 @@ export type ClaudeAccessRead = {
    * a key: the subscription sign-in still serves, through that address.
    */
   gateway?: ClaudeAccessSource;
+  /** The organization's own fixed keys (`ClaudeAccessSettings.organizationKeys`). */
+  organizationKeys?: string[];
   /**
    * Where a subscription's requests go, as a digest of the address
    * (`CLAUDE_DIRECT_ROUTE` for none), read only from settings that could be
@@ -336,9 +344,13 @@ export async function readClaudeAccess(
   const handed = Object.keys(settings).length > 0 ? { settings } : {};
   if (source) {
     const keys = [organization.token ?? own.token ?? "", organization.apiKey ?? own.apiKey ?? ""];
+    const organizationKeys = [organization.token, organization.apiKey].filter(
+      (key) => key !== undefined,
+    );
     return {
       access: { source, digest: accessDigest(source, command ?? "", address, keys) },
       ...handed,
+      ...(organizationKeys.length > 0 ? { organizationKeys } : {}),
     };
   }
   const gateway: ClaudeAccessSource | undefined = organization.address
@@ -372,10 +384,15 @@ function shortDigest(text: string): string {
 /**
  * What a session is handed of the person's access settings: their token
  * command, address, its key and gateway headers, with who set the address a
- * subscription goes through, and nothing else.
+ * subscription goes through and the organization's keys to keep out of its
+ * words, and nothing else.
  */
 export function accessFlagSettings(read: ClaudeAccessRead | undefined): ClaudeAccessSettings {
-  return { ...read?.settings, ...(read?.gateway ? { gateway: read.gateway } : {}) };
+  return {
+    ...read?.settings,
+    ...(read?.gateway ? { gateway: read.gateway } : {}),
+    ...(read?.organizationKeys ? { organizationKeys: read.organizationKeys } : {}),
+  };
 }
 
 /**

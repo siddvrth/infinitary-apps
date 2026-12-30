@@ -2027,6 +2027,7 @@
   "settingsPhoneSignInAction": "Sign in",
   "settingsPhoneStoppedThere": "{reason} Pick its integration again in Settings → Automation on {home}.",
   "settingsPhoneTodayPartial": "Today is partial",
+  "settingsPhoneTryAgainOrSignIn": "Try again or sign in",
   "settingsPhoneUsageThere": "Recent tasks and each model's detail are in Settings → Usage on {home}.",
   "settingsPhoneUseOnThere": "Its integration's Use on keeps this rule's project out, so it reads no events. Change Use on in Settings → Integrations on {home}.",
   "settingsPlaceMissing": "This computer has no “{setting}” setting.",

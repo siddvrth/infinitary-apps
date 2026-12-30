@@ -2,7 +2,7 @@ import type { HookCallback, Options } from "@anthropic-ai/claude-agent-sdk";
 import { type CrewApproval, FULL_ACCESS } from "@shared/approvalMode";
 import { sandboxedCrewSpec } from "../axi/crewCommandTool";
 import type { SessionSpec } from "../session/session";
-import { type accessForClient, carriedAccess } from "./claudeAccess";
+import type { accessForClient } from "./claudeAccess";
 import { claudeActionGate } from "./claudeActionGate";
 import type { ClaudeCallUsage } from "./claudeCallUsage";
 import { resolveClaudeExecutable } from "./claudeCli";
@@ -10,7 +10,7 @@ import type { ClaudeClientExit } from "./claudeClientProcess";
 import type { ClaudeCostSubscription } from "./claudeCostReports";
 import type { ClaudeInsideTools } from "./claudeInsideTools";
 import { canonicalClaudeModelId } from "./claudeModelCatalog";
-import { withoutPrivateValues } from "./claudeNetwork";
+import { clientWordsShown } from "./claudeNetwork";
 import { clientRunsOnce } from "./claudeOrganizationHooks";
 import type { ClaudePermissionRead } from "./claudePermissionMode";
 import type { ClaudeProjectResources } from "./claudeProjectResources";
@@ -85,7 +85,7 @@ export function clientStartOptions(start: {
 }): Options {
   const { spec, env, permission, approval, costReports, project, access } = start;
   const { role, policy } = permission;
-  const shown = withoutPrivateValues({ ...env, ...carriedAccess(access).env });
+  const shown = clientWordsShown(env, access);
   const options = claudeSessionOptions({
     // Under a policy whose sandbox no command leaves, the crew's commands ride the app's tool,
     // and none of its tools starts a program outside the sandbox.

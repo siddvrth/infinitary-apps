@@ -3,7 +3,12 @@ import { join } from "node:path";
 import { resolveSettings } from "@anthropic-ai/claude-agent-sdk";
 import { afterEach, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { carriedAccess, type ResolveClaudeSettings, readClaudeAccess } from "./claudeAccess";
+import {
+  accessFlagSettings,
+  carriedAccess,
+  type ResolveClaudeSettings,
+  readClaudeAccess,
+} from "./claudeAccess";
 
 /**
  * Bounded check of the fix for outside issue #2408: when Claude Code's
@@ -88,6 +93,12 @@ it("signs in to an address with the key set for it, never the subscription, over
       expect(env.ANTHROPIC_API_KEY, where).toBe(ownKeyCounts ? own.apiKey : undefined);
       expect(env.ANTHROPIC_BASE_URL, where).toBe(own.address);
       expect(JSON.stringify(settings), where).not.toMatch(/person-(?:token|apiKey)/);
+      // The client reads its organization's own key itself: the app knows it only to hide it.
+      expect(read.organizationKeys ?? [], where).toEqual(
+        [organization.token, organization.apiKey].filter(Boolean),
+      );
+      const handed = JSON.stringify(carriedAccess(accessFlagSettings(read)));
+      expect(handed, where).not.toMatch(/company-(?:token|apiKey)/);
     }
   }
   expect(cases).toBe(256);

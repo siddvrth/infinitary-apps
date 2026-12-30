@@ -1984,6 +1984,7 @@
   "settingsPhoneSignInAction": "登入",
   "settingsPhoneStoppedThere": "{reason}請在 {home} 上的「設定 → 自動化」重新選擇它的整合。",
   "settingsPhoneTodayPartial": "今天尚未結束",
+  "settingsPhoneTryAgainOrSignIn": "再試一次或登入",
   "settingsPhoneUsageThere": "最近的任務和各模型的詳細資料在 {home} 上的「設定 → 用量」。",
   "settingsPhoneUseOnThere": "它的整合的「用於」沒有包含這條規則的專案，所以它不會讀取任何事件。請在 {home} 上的「設定 → 整合」更改「用於」。",
   "settingsPlaceMissing": "這台電腦沒有「{setting}」設定。",

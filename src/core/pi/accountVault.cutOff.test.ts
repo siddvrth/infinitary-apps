@@ -759,7 +759,7 @@ describe("a typed cut-off on the account", () => {
   // loop. Bounded check: every order of up to three of the events below, from
   // a sign-out an address answered, on the real vault. The answers are typed
   // from docs/claude-client.md, "An address that refuses".
-  it("ends an address's refusal on a served turn, another login or address, or Try again, never on a reading", async () => {
+  it("ends an address's refusal on a served turn, a sign-in, another login or address, or Try again, never on a reading", async () => {
     type State = "none" | "unsure" | "address" | "signed out";
     const refusal = {
       source: "claude-settings" as const,
@@ -775,7 +775,7 @@ describe("a typed cut-off on the account", () => {
       "another address": () => "none",
       "turn served": () => "none",
       "Try again": (state) => (state === "signed out" ? state : "none"),
-      "row's Try again": () => "none",
+      "signed in again": () => "none",
       restart: (state) => state,
     };
     const names = Object.keys(next);
@@ -803,7 +803,7 @@ describe("a typed cut-off on the account", () => {
         if (name === "another address") stamp.route = `address-${step + 1}`;
         if (name === "turn served") vault.noteAccepted(id);
         if (name === "Try again") vault.tryAgain(id);
-        if (name === "row's Try again") await vault.signIn(id, bridge());
+        if (name === "signed in again") await vault.signIn(id, bridge());
         if (name === "restart") vault = world.open();
         await vault.health(id, { refresh: true });
         state = (next[name] as (state: State) => State)(state);
@@ -821,16 +821,26 @@ describe("a typed cut-off on the account", () => {
     }
   });
 
-  it("opens no browser on the row's Try again while an address's refusal stands", async () => {
+  // The captain's answer on the row's two buttons: the refusal may be
+  // Anthropic's own, so Sign in signs in and Try again only asks once more.
+  it("signs in while an address's refusal stands, and tries again without a sign-in", async () => {
     const world = claudeWorld();
     const { vault, id } = await signedInClaude(world);
+    const refused = () =>
+      vault.noteCutOff(id, {
+        class: "signed_out",
+        gateway: { source: "claude-settings", said: "HTTP 401" },
+      });
     const signIns = world.login.mock.calls.length;
-    vault.noteCutOff(id, {
-      class: "signed_out",
-      gateway: { source: "claude-settings", said: "HTTP 401" },
-    });
-    await vault.signIn(id, bridge());
+
+    refused();
+    expect(vault.tryAgain(id)).toBe(true);
     expect(world.login.mock.calls).toHaveLength(signIns);
+    expect(vault.servesSync(id)).toBe(true);
+
+    refused();
+    await vault.signIn(id, bridge());
+    expect(world.login.mock.calls).toHaveLength(signIns + 1);
     expect(vault.servesSync(id)).toBe(true);
   });
 

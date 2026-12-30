@@ -1132,7 +1132,7 @@ export class FirstmateSeat {
     return {
       pause: pause.class,
       ...(access ? { access } : {}),
-      ...(gateway ? { gateway: true } : {}),
+      ...(gateway ? { gateway } : {}),
       body: this.pauseCardBody(accountId, pause, providerName, other?.providerName),
       ...(flagship?.labelOf(accountId) ? { accountId } : {}),
       providerName,

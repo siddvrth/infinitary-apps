@@ -168,7 +168,7 @@ describe("the paused seat: each cut-off class through the ladder (W1 S9)", () =>
   });
 
   // Outside issue #2408: an address that refused is named with its own words
-  // and tried again; a sign-in here changes nothing there.
+  // and tried again, beside Sign in until a reading shows the sign-in good.
   it("names an address that refused in the card, the reply and the kept message, and tries it again", async () => {
     const t = await claudeLoginSeat();
     await t.agent.converse("hello");
@@ -181,7 +181,15 @@ describe("the paused seat: each cut-off class through the ladder (W1 S9)", () =>
     expect(card.body).toContain(said);
     expect(card.actions.map((action) => [action.label, action.effect])).toEqual([
       ["Try again", { kind: "host", op: "try-again", arg: CLAUDE_ACCOUNT }],
+      ["Sign in", { kind: "host", op: "restore-account", arg: CLAUDE_ACCOUNT }],
     ]);
+    const standing = t.account(CLAUDE_ACCOUNT).cutOff;
+    if (standing?.gateway) standing.gateway = { ...standing.gateway, accepted: true };
+    t.agent.onCutOffChanged();
+    await tick();
+    expect(t.cards().map((shown) => shown.id)).toEqual([card.id]);
+    expect(t.cards()[0]?.actions.map((action) => action.label)).toEqual(["Try again"]);
+    expect(t.cards()[0]?.body).not.toContain("Anthropic");
     const reply = t.events.find((event) => event.type === "firstmate_reply" && event.problem);
     expect(reply).toMatchObject({ text: expect.stringContaining(said) });
     await t.agent.converse("still there?");

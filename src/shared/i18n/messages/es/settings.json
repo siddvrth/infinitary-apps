@@ -2070,6 +2070,7 @@
   "settingsPhoneSignInAction": "Inicia sesión",
   "settingsPhoneStoppedThere": "{reason} Vuelve a elegir su integración en Configuración → Automatización en {home}.",
   "settingsPhoneTodayPartial": "Hoy está incompleto",
+  "settingsPhoneTryAgainOrSignIn": "Vuelve a intentarlo o inicia sesión",
   "settingsPhoneUsageThere": "Las tareas recientes y el detalle de cada modelo están en Configuración → Uso en {home}.",
   "settingsPhoneUseOnThere": "El «Usar en» de su integración deja fuera el proyecto de esta regla, así que no lee eventos. Cambia «Usar en» en Configuración → Integraciones en {home}.",
   "settingsPlaceMissing": "Esta computadora no tiene el ajuste «{setting}».",

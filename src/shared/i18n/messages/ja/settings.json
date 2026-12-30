@@ -1984,6 +1984,7 @@
   "settingsPhoneSignInAction": "サインイン",
   "settingsPhoneStoppedThere": "{reason}連携は、{home} の「設定 → 自動化」で選び直してください。",
   "settingsPhoneTodayPartial": "今日はまだ途中です",
+  "settingsPhoneTryAgainOrSignIn": "再試行またはサインイン",
   "settingsPhoneUsageThere": "最近のタスクと各モデルの詳細は、{home} の「設定 → 使用量」にあります。",
   "settingsPhoneUseOnThere": "この連携の使用先にこのルールのプロジェクトが含まれていないため、イベントを読みません。{home} の「設定 → 連携」で使用先を変更してください。",
   "settingsPlaceMissing": "このコンピューターには「{setting}」の設定はありません。",

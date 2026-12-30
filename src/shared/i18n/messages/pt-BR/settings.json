@@ -2070,6 +2070,7 @@
   "settingsPhoneSignInAction": "Faça login",
   "settingsPhoneStoppedThere": "{reason} Escolha a integração dela de novo em Ajustes → Automação em {home}.",
   "settingsPhoneTodayPartial": "Hoje está incompleto",
+  "settingsPhoneTryAgainOrSignIn": "Tente de novo ou faça login",
   "settingsPhoneUsageThere": "As tarefas recentes e os detalhes de cada modelo estão em Ajustes → Uso em {home}.",
   "settingsPhoneUseOnThere": "O “Usar em” da integração dela deixa de fora o projeto desta regra, então ela não lê eventos. Mude o “Usar em” em Ajustes → Integrações em {home}.",
   "settingsPlaceMissing": "Este computador não tem o ajuste “{setting}”.",

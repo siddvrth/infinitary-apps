@@ -119,7 +119,7 @@ function boxedCrewmate(
       ...(maxRetries !== undefined ? { maxRetries } : {}),
     },
   });
-  const settings = Promise.resolve(access(home));
+  let settings = Promise.resolve(access(home));
   const env = { PATH: process.env.PATH ?? "", HOME: home, INFINITARY_CLAUDE_CLI: stub };
   const factory = createClaudeSessionFactory({
     configDir: join(home, folder),
@@ -143,7 +143,10 @@ function boxedCrewmate(
     },
     { backend: "claude", accountId: "acct_claude_access" },
   );
-  return { factory, spec, home };
+  const change = (next: typeof access) => {
+    settings = Promise.resolve(next(home));
+  };
+  return { factory, spec, home, change };
 }
 
 describe("a Claude crewmate on the gateway in the person's Claude settings", () => {
@@ -251,33 +254,83 @@ describe("a Claude crewmate on the gateway in the person's Claude settings", () 
   });
 
   // The key stays out of what is logged or saved, even where the gateway's refusal quotes it.
-  it("takes the key out of a refusal that quotes it", async () => {
-    const crewmate = boxedCrewmate(
-      (home) =>
-        settingsBesideASubscription(home, {
-          ANTHROPIC_BASE_URL: api.url,
-          ANTHROPIC_AUTH_TOKEN: FIXED_KEY,
+  it.each(["person", "organization"])(
+    "takes the %s's key out of a refusal that quotes it",
+    async (whose) => {
+      const crewmate = boxedCrewmate(
+        async (home) => {
+          const address = { ANTHROPIC_BASE_URL: api.url };
+          if (whose === "person")
+            return settingsBesideASubscription(home, {
+              ...address,
+              ANTHROPIC_AUTH_TOKEN: FIXED_KEY,
+            });
+          // The client reads an organization's key itself, so here it rides only as the key to hide.
+          return {
+            ...(await settingsBesideASubscription(home, address)),
+            organizationKeys: [FIXED_KEY],
+          };
+        },
+        ".claude",
+        0,
+      );
+      api.answer((_request, res) =>
+        writeAnthropicError(res, 401, {
+          type: "authentication_error",
+          message: `Unknown key ${FIXED_KEY}`,
         }),
-      ".claude",
-      0,
-    );
-    api.answer((_request, res) =>
-      writeAnthropicError(res, 401, {
-        type: "authentication_error",
-        message: `Unknown key ${FIXED_KEY}`,
-      }),
-    );
-    const session = await crewmate.factory.open(crewmate.spec);
-    const events: { type: string }[] = [];
-    session.subscribe((event) => events.push(event));
-    await session.prompt("Say aye.");
-    session.dispose();
-    await session.closed();
-    expect(events.find((event) => event.type === "turn_failed")).toMatchObject({
-      error: expect.stringContaining("Unknown key [key]"),
-    });
-    expect(JSON.stringify(events)).not.toContain(FIXED_KEY);
-  });
+      );
+      const session = await crewmate.factory.open(crewmate.spec);
+      const events: { type: string }[] = [];
+      session.subscribe((event) => events.push(event));
+      await session.prompt("Say aye.");
+      session.dispose();
+      await session.closed();
+      expect(events.find((event) => event.type === "turn_failed")).toMatchObject({
+        error: expect.stringContaining("Unknown key [key]"),
+      });
+      expect(JSON.stringify(events)).not.toContain(FIXED_KEY);
+    },
+  );
+
+  // Outside issue #2408's review: a session already open kept the client it
+  // started with, so a key added after the refusal never reached the address.
+  it.each([
+    ["added", {}],
+    ["replaced", { ANTHROPIC_AUTH_TOKEN: "made-up-former-key" }],
+  ])(
+    "signs in with a key %s after the refusal, in the session already open",
+    async (_how, before) => {
+      const address = { ANTHROPIC_BASE_URL: api.url };
+      const crewmate = boxedCrewmate(
+        (home) => settingsBesideASubscription(home, { ...address, ...before }),
+        ".claude",
+        0,
+      );
+      api.answer((request, res) =>
+        request.headers.authorization === `Bearer ${FIXED_KEY}`
+          ? answerText(request, res, "Aye from the gateway.")
+          : writeAnthropicError(res, 401, {
+              type: "authentication_error",
+              message: "Own key only.",
+            }),
+      );
+      const session = await crewmate.factory.open(crewmate.spec);
+      const events: { type: string }[] = [];
+      session.subscribe((event) => events.push(event));
+      await session.prompt("Say aye.");
+      expect(events.map((event) => event.type)).toContain("turn_failed");
+      crewmate.change((home) =>
+        settingsBesideASubscription(home, { ...address, ANTHROPIC_AUTH_TOKEN: FIXED_KEY }),
+      );
+      events.length = 0;
+      await session.prompt("Say aye again.");
+      session.dispose();
+      await session.closed();
+      expect(events.map((event) => event.type)).not.toContain("turn_failed");
+      expect(JSON.stringify(events)).toContain("Aye from the gateway.");
+    },
+  );
 
   // INF-19705: a token command is the person's own shell line, whatever carries it to the client.
   it("runs a command of several lines, with a variable, quotes and a pipe", async () => {

@@ -407,6 +407,7 @@
   "accountsGatewayUnsureOwn": "Claude Code の設定にあるアドレスがリクエストを拒否したか、Anthropic がそのアドレス経由のサインインを拒否しました。返答：「{words}」",
   "accountsGatewayWayOrganization": "そのアドレスに専用のキーが必要な場合は、組織に問い合わせてから「もう一度試す」を押してください。",
   "accountsGatewayWayOwn": "そのアドレスに専用のキーが必要な場合は、Claude Code の設定にキーを追加してから「もう一度試す」を押してください。",
+  "accountsGatewayWaySignIn": "Anthropic がサインインを拒否した場合は、「サインイン」を押してください。",
   "accountsInstallClaude": "Claude Code をインストール",
   "accountsInstallCodex": "Codex CLI をインストール",
   "accountsInstallFailed": "Infinitary はインストールを確認できませんでした。もう一度お試しください。",

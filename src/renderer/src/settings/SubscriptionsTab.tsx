@@ -688,6 +688,7 @@ export function SubscriptionsTab() {
       editAccount(() =>
         window.infinitary.accounts.pin(account.providerId, account.pinned ? null : account.id),
       ),
+    tryAgain: (account) => editAccount(() => window.infinitary.accounts.tryAgain(account.id)),
     keepGoing: (account) =>
       editAccount(() =>
         window.infinitary.accounts.keepGoing(account.id, !account.keepGoingOnCredits),

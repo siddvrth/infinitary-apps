@@ -18,9 +18,21 @@ export function gatewayRefusalText({ source, said: words, accepted }: GatewayRef
   return accepted ? m.accountsGatewayRefusedOwn({ words }) : m.accountsGatewayUnsureOwn({ words });
 }
 
-/** The way back, ending in the Try again beside it. */
-export function gatewayWayText({ source }: GatewayRefusal): string {
-  return source === "organization" ? m.accountsGatewayWayOrganization() : m.accountsGatewayWayOwn();
+/**
+ * Whether a sign-in may be the way back: the refusal may be Anthropic's own,
+ * passed on, until an allowance reading shows it accepts the sign-in.
+ */
+export function gatewayMayNeedSignIn({ accepted }: GatewayRefusal): boolean {
+  return !accepted;
+}
+
+/** The way back for each cause the words name, by the button beside it. */
+export function gatewayWayText(gateway: GatewayRefusal): string {
+  const key =
+    gateway.source === "organization"
+      ? m.accountsGatewayWayOrganization()
+      : m.accountsGatewayWayOwn();
+  return gatewayMayNeedSignIn(gateway) ? `${key} ${m.accountsGatewayWaySignIn()}` : key;
 }
 
 /** A start no Claude account can serve while the refusal stands. */

@@ -963,7 +963,18 @@ and the account keeps them on its `signed_out` cut-off ([typed cut-offs](quota.m
 - One Anthropic refuses, after a renewal, proves the sign-in is the fault, and the cut-off becomes an ordinary lost sign-in (`noteRejected`).
 - The refusal ends on a turn that succeeds, another login, another address or a key added to the settings, or Try again.
   A renewal's rewrite of the store ends it only while no reading was accepted, since an accepted login renews itself every few hours.
-- Try again reads the settings again and lets the next turn ask; it opens no browser.
+- Try again (`inf:accounts:try-again`, `AccountVault.tryAgain`) reads the settings again and lets the next turn ask; it opens no browser.
+- Sign in stands beside it on the row, the pause card and the crewmate's card until a reading is accepted (`gatewayMayNeedSignIn`), since the refusal may be Anthropic's own.
+  It always opens a sign-in, and an open card drops it once a reading is accepted.
+
+A session whose sign-in was refused reads the settings again at its next prompt.
+Where they gave its client anything, or now give it something, the client is reopened with them, so a key added or replaced reaches a session already open.
+A plain subscription's client stays, with the background work it holds.
+
+An organization's own key is read only to take it out of a failed turn's words and the client's error stream (`organizationKeys`,
+`withoutPrivateValues`);
+it is never handed to the client,
+which reads it itself.
 
 The row, the pause and crewmate cards, a kept message, a waiting task and a start that could not be made say it with the words of `src/shared/gatewayRefusal.ts`.
 A failed turn's feed line is saved as the 401 arrives, so it always names both possibilities.

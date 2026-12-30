@@ -413,6 +413,7 @@
   "accountsGatewayUnsureOwn": "The address in your Claude Code settings refused the request, or Anthropic refused your sign-in through it. The answer was: “{words}”",
   "accountsGatewayWayOrganization": "If it needs its own key, ask your organization for one, then press Try again.",
   "accountsGatewayWayOwn": "If it needs its own key, add the key to your Claude Code settings, then press Try again.",
+  "accountsGatewayWaySignIn": "If Anthropic refused your sign-in, press Sign in.",
   "accountsInstallClaude": "Install Claude Code",
   "accountsInstallCodex": "Install Codex CLI",
   "accountsInstallFailed": "Infinitary could not confirm the installation. Try again.",

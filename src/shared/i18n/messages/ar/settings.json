@@ -2199,6 +2199,7 @@
   "settingsPhoneSignInAction": "سجّل الدخول",
   "settingsPhoneStoppedThere": "{reason} اختر تكاملها مجددًا في الإعدادات ← الأتمتة على {home}.",
   "settingsPhoneTodayPartial": "اليوم غير مكتمل",
+  "settingsPhoneTryAgainOrSignIn": "أعد المحاولة أو سجّل الدخول",
   "settingsPhoneUsageThere": "المهام الأخيرة وتفاصيل كل نموذج موجودة في الإعدادات ← الاستخدام على {home}.",
   "settingsPhoneUseOnThere": "«الاستخدام في» الخاص بتكاملها لا يضم مشروع هذه القاعدة، لذا لا تقرأ أي أحداث. غيّر «الاستخدام في» في الإعدادات ← التكاملات على {home}.",
   "settingsPlaceMissing": "لا يوجد في هذا الحاسوب إعداد «{setting}».",

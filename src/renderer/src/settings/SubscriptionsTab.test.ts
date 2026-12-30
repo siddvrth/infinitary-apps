@@ -14,7 +14,7 @@ import type { QuotaCreditsView, QuotaProviderView } from "@shared/quota";
 import { KEYCHAIN_VALUE_FAILURE_DETAIL } from "@shared/quota";
 import { describe, expect, it } from "vitest";
 import { accountSettingItems, keepGoingItem } from "./AccountRow";
-import { offersKeepGoing } from "./accountRows";
+import { accountsSummary, offersKeepGoing } from "./accountRows";
 import { firstmateAccountChoices, rowView } from "./SubscriptionsTab";
 import { SUBSCRIPTIONS_WORDS } from "./subscriptionsWords";
 
@@ -583,7 +583,7 @@ describe("Subscriptions rowView: a withholding cut-off", () => {
   });
 
   // Outside issue #2408: the row asked for a sign-in that an address in the settings had refused.
-  it("names an address that refused, what it answered and Try again, whether or not the allowance reads", () => {
+  it("names an address that refused, with Try again and, until a reading is accepted, Sign in, whether or not the allowance reads", () => {
     const gateway = { source: "claude-settings" as const, said: "Only its own key." };
     const unread: QuotaProviderView = { ...ok, status: "error", windows: [] };
     for (const reading of [ok, unread]) {
@@ -601,12 +601,16 @@ describe("Subscriptions rowView: a withholding cut-off", () => {
           Date.now(),
         );
       expect(row().dotLabel).toBe("address refused");
-      expect(row().signIn).toBe(true);
-      expect(row().signInLabel).toBe("Try again");
+      expect(row()).toMatchObject({ tryAgain: true, signIn: true });
+      expect(row().signInLabel).toBeUndefined();
+      expect(row().stateText).toContain("press Sign in.");
       expect(row().stateText).toContain("Only its own key.");
       expect(row().stateText).toContain("Anthropic");
       expect(row(true).stateText).toContain("Only its own key.");
+      expect(row(true)).toMatchObject({ tryAgain: true, signIn: false });
       expect(row(true).stateText).not.toContain("Anthropic");
+      // A row with only Try again still counts as one waiting for a press.
+      expect(accountsSummary([row(true)])).toBe(accountsSummary([row()]));
     }
   });
 

@@ -1984,6 +1984,7 @@
   "settingsPhoneSignInAction": "登录",
   "settingsPhoneStoppedThere": "{reason} 请在 {home} 上的“设置” → “自动化”中重新选择它的集成。",
   "settingsPhoneTodayPartial": "今天尚未结束",
+  "settingsPhoneTryAgainOrSignIn": "重试或登录",
   "settingsPhoneUsageThere": "最近的任务和各模型的明细在 {home} 上的“设置” → “用量”中。",
   "settingsPhoneUseOnThere": "它的集成的“用于”没有包含这条规则的项目，所以它不会读取任何事件。请在 {home} 上的“设置” → “集成”中更改“用于”。",
   "settingsPlaceMissing": "这台电脑没有“{setting}”设置。",

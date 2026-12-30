@@ -425,6 +425,7 @@
   "accountsGatewayUnsureOwn": "Adres z twoich ustawień Claude Code odrzucił żądanie albo Anthropic odrzucił twoje logowanie przez ten adres. Odpowiedź: „{words}”",
   "accountsGatewayWayOrganization": "Jeśli ten adres wymaga własnego klucza, poproś o niego swoją organizację, a potem kliknij Spróbuj ponownie.",
   "accountsGatewayWayOwn": "Jeśli ten adres wymaga własnego klucza, dodaj klucz do swoich ustawień Claude Code, a potem kliknij Spróbuj ponownie.",
+  "accountsGatewayWaySignIn": "Jeśli to Anthropic odrzucił twoje logowanie, kliknij Zaloguj się.",
   "accountsInstallClaude": "Zainstaluj Claude Code",
   "accountsInstallCodex": "Zainstaluj Codex CLI",
   "accountsInstallFailed": "Infinitary nie może potwierdzić instalacji. Spróbuj ponownie.",

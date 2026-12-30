@@ -7,11 +7,10 @@ import type { SessionClock } from "../session/bounds";
 import type { ControlProfile, SessionImage } from "../session/session";
 import { bareToolName } from "../storage/sessionReader";
 import type { SessionRecordStore } from "../storage/sessionRecordStore";
-import {
-  type ClaudeAccessSettings,
-  type ClientClaudeAccess,
-  carriedAccess,
-  type ResolveClaudeSettings,
+import type {
+  ClaudeAccessSettings,
+  ClientClaudeAccess,
+  ResolveClaudeSettings,
 } from "./claudeAccess";
 import { type ClaudeClientCheck, checkClaudeClient, claudeClientIssueText } from "./claudeCli";
 import type { ClaudeClientExit } from "./claudeClientProcess";
@@ -24,7 +23,7 @@ import {
   fmEventsFromClaudeMessage,
 } from "./claudeEvents";
 import { failureSaid, gatewaySaid } from "./claudeGateway";
-import { type ClaudeNetwork, withoutPrivateValues } from "./claudeNetwork";
+import { type ClaudeNetwork, clientWordsShown } from "./claudeNetwork";
 import type { ClaudeCompanyReporting } from "./claudeReporting";
 import { CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS } from "./claudeToolResults";
 
@@ -336,7 +335,7 @@ export abstract class ClaudeQueryCore<E extends { type: string }> {
     access: ClientClaudeAccess | undefined,
   ): (text: string) => string {
     this.gateway = access?.gateway;
-    this.shown = withoutPrivateValues({ ...env, ...carriedAccess(access).env });
+    this.shown = clientWordsShown(env, access);
     return this.shown;
   }
 

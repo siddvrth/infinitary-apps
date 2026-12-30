@@ -225,6 +225,7 @@ export const NOT_YET_MOVED: ReadonlySet<ViewInvokeChannel> = new Set<ViewInvokeC
   "inf:accounts:custom:file:set",
   "inf:accounts:add",
   "inf:accounts:sign-in",
+  "inf:accounts:try-again",
   "inf:accounts:remove",
   "inf:accounts:rename",
   "inf:accounts:set-enabled",

@@ -2113,6 +2113,7 @@
   "settingsPhoneSignInAction": "Zaloguj się",
   "settingsPhoneStoppedThere": "{reason} Wybierz ponownie jej integrację w sekcji Ustawienia → Automatyzacja na komputerze {home}.",
   "settingsPhoneTodayPartial": "Dane z dzisiaj są niepełne",
+  "settingsPhoneTryAgainOrSignIn": "Spróbuj ponownie lub zaloguj się",
   "settingsPhoneUsageThere": "Ostatnie zadania i szczegóły każdego modelu są w sekcji Ustawienia → Użycie na komputerze {home}.",
   "settingsPhoneUseOnThere": "Ustawienie „Używaj w” jej integracji pomija projekt tej reguły, więc nie odczytuje ona zdarzeń. Zmień „Używaj w” w sekcji Ustawienia → Integracje na komputerze {home}.",
   "settingsPlaceMissing": "Ten komputer nie ma ustawienia „{setting}”.",

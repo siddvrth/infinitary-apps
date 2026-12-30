@@ -523,13 +523,6 @@ export class AccountVault {
       throw new Error("Review or replace this connection's key in Intelligence.");
     if (another) this.machineLogins.refuseAnother(account.providerId);
     const backend = this.requireBackend(account.providerId);
-    // The address refused, not this sign-in: the row's Try again reads the
-    // settings again and lets the next turn ask, with no browser sign-in.
-    if (!another && this.cutOff(accountId)?.gateway) {
-      this.clearCutOff(accountId);
-      await this.status(accountId, { refresh: true });
-      return;
-    }
     const type = account.kind === "api_key" ? "api_key" : "oauth";
     // A second press while this login is open would start a second login.
     const releaseLogin = this.machineLogins.claim(account.providerId);
@@ -902,12 +895,13 @@ export class AccountVault {
 
   /**
    * The captain's "Try Claude again": a refusal, Claude's own or an
-   * address's, clears on their word, and the next turn is the attempt.
-   * Answers whether one stood.
+   * address's, clears on their word, and the next turn is the attempt; the
+   * next read sees a key added to the settings. Answers whether one stood.
    */
   tryAgain(accountId: string): boolean {
     const standing = this.cutOff(accountId);
     if (standing?.class !== "refused" && !standing?.gateway) return false;
+    this.healthReadAt.delete(accountId);
     this.clearCutOff(accountId);
     return true;
   }

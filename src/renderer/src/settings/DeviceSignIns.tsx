@@ -118,6 +118,7 @@ function computerActions(
         account.pinned ? null : account.id,
         deviceId,
       ),
+    tryAgain: (account) => window.infinitary.accounts.tryAgain(account.id, deviceId),
     keepGoing: (account) =>
       window.infinitary.accounts.keepGoing(account.id, !account.keepGoingOnCredits, deviceId),
     remove: (account) => window.infinitary.accounts.remove(account.id, deviceId),

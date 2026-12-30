@@ -413,6 +413,7 @@
   "accountsGatewayUnsureOwn": "Die Adresse in deinen Claude-Code-Einstellungen hat die Anfrage abgelehnt, oder Anthropic hat deine Anmeldung über sie abgelehnt. Die Antwort war: „{words}“",
   "accountsGatewayWayOrganization": "Wenn sie einen eigenen Schlüssel braucht, bitte deine Organisation darum und drück dann „Erneut versuchen“.",
   "accountsGatewayWayOwn": "Wenn sie einen eigenen Schlüssel braucht, trag ihn in deinen Claude-Code-Einstellungen ein und drück dann „Erneut versuchen“.",
+  "accountsGatewayWaySignIn": "Wenn Anthropic deine Anmeldung abgelehnt hat, drück „Anmelden“.",
   "accountsInstallClaude": "Claude Code installieren",
   "accountsInstallCodex": "Codex CLI installieren",
   "accountsInstallFailed": "Infinitary konnte die Installation nicht bestätigen. Versuche es erneut.",

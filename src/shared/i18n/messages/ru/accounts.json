@@ -425,6 +425,7 @@
   "accountsGatewayUnsureOwn": "Адрес из ваших настроек Claude Code отклонил запрос, или Anthropic отклонила ваш вход через него. Ответ: «{words}»",
   "accountsGatewayWayOrganization": "Если ему нужен собственный ключ, попросите его у своей организации и нажмите «Попробовать снова».",
   "accountsGatewayWayOwn": "Если ему нужен собственный ключ, добавьте ключ в настройки Claude Code и нажмите «Попробовать снова».",
+  "accountsGatewayWaySignIn": "Если ваш вход отклонила Anthropic, нажмите «Войти».",
   "accountsInstallClaude": "Установить Claude Code",
   "accountsInstallCodex": "Установить Codex CLI",
   "accountsInstallFailed": "Infinitary не удалось подтвердить установку. Повторите попытку.",

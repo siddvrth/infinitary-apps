@@ -419,6 +419,7 @@
   "accountsGatewayUnsureOwn": "L’adresse indiquée dans vos réglages Claude Code a refusé la requête, ou Anthropic a refusé votre connexion passant par elle. La réponse : « {words} »",
   "accountsGatewayWayOrganization": "Si elle a besoin de sa propre clé, demandez-la à votre organisation, puis appuyez sur Réessayer.",
   "accountsGatewayWayOwn": "Si elle a besoin de sa propre clé, ajoutez-la à vos réglages Claude Code, puis appuyez sur Réessayer.",
+  "accountsGatewayWaySignIn": "Si c’est Anthropic qui a refusé votre connexion, appuyez sur Se connecter.",
   "accountsInstallClaude": "Installer Claude Code",
   "accountsInstallCodex": "Installer Codex CLI",
   "accountsInstallFailed": "Infinitary n’a pas pu confirmer l’installation. Réessayez.",
