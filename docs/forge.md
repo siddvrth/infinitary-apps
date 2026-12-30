@@ -3797,7 +3797,7 @@ So does a check of such a workflow that this batch only skips and the last finis
 a `pull_request` workflow has no trigger on the pull request's own branch, so a rule on that name sits in a job's `if`, and GitHub reports the job skipped, which counts as passed anywhere else.
 Which condition skipped it is not in the reading, so a check that rightly skips, for the paths a batch changes, holds that one batch too.
 Beside a failed check of the same workflow it is held by name but no rule is suspected, since GitHub skips the jobs that need a failed one.
-The feed's line and Settings name the one that did not run, and only count several, which the checks fold in Settings lists.
+The feed's line and Settings name the one that did not run, and only count several, which the checks fold in Settings lists as not passed, never as failed.
 Either is answered as any hold is,
 and whoever repairs it is told that a rule on the old name is the likely cause,
 and to declare the version passed where its changes rightly leave a check out (`notStartedCause`).

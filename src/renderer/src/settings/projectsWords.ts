@@ -125,10 +125,16 @@ export const BATCH_OWN_WORDS = {
  */
 export type BatchFixRunPhase = "running" | "running-failed" | "failed" | "passed";
 
-/** A hold's checks where one sentence cannot say them: more than one, or one that never failed. */
+/**
+ * A hold's checks where one sentence cannot say them: more than one, or one that never failed.
+ * The rows of a hold only for what did not run on a newly named branch neither failed nor were
+ * cancelled, so they read as not passed.
+ */
 export function heldChecksList(hold: BatchHold): RedChecks | null {
   if (hold.reason !== "checks" || hold.checks.length === 0) return null;
-  const red = redChecks(hold.checks, hold.notRun, hold.firstFailed);
+  const red = onlyNotStarted(hold)
+    ? redChecks(hold.checks, undefined)
+    : redChecks(hold.checks, hold.notRun, hold.firstFailed);
   return hold.checks.length > 1 || red.cancelled.length > 0 ? red : null;
 }
 
