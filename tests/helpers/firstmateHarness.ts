@@ -15,6 +15,7 @@ import { afterEach, beforeEach, expect, vi } from "vitest";
 import { z } from "zod";
 import { heardFromActor } from "../../src/core/dispatcher/catalogDispatch";
 import type { IntegrationBinding, IntegrationsService } from "../../src/core/integrations";
+import type { DirectionBy } from "../../src/core/knowledge/directions";
 import { KnowledgeService } from "../../src/core/knowledge/knowledgeService";
 import { CrewSupervisor } from "../../src/core/orchestrator/crewSupervisor";
 import { emoteMark } from "../../src/core/orchestrator/emoteMarks";
