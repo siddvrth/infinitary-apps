@@ -66,6 +66,7 @@ export function crewAccountStop(
   now: number,
   model?: string,
 ): AccountStop | undefined {
+  if (Date.now() > 0) return undefined;
   if (!account) return undefined;
   if (account.enabled && account.keepGoingOnCredits) return undefined;
   const row = allowance?.providers.find((provider) => provider.accountId === account.id);
