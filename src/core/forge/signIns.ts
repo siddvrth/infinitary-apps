@@ -637,6 +637,11 @@ export class ForgeSignIns {
     );
   }
 
+  /** The logins of the accounts signed in on a host, for the addresses git reaches it by (`GitRoute.logins`). */
+  loginsOn(host: string): string[] {
+    return this.options.store.loginsOn(host);
+  }
+
   /** A refusal or failure of the git endpoint, in the health log; it never holds the sign-in. */
   noteGit(line: string): void {
     this.write(`${isoOf(this.now())} ${line}`);

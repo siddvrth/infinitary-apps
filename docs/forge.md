@@ -304,7 +304,16 @@ GitHub, each GitLab host and each GitHub Enterprise host are shown in Settings -
   The crewmate is told that once, in its prompt (`tests/crewmate-fixed-context.test.ts`); the tools do not repeat it.
 - **Git that never prompts** (`src/core/hostEnv.ts`): every child the core starts - host git, a crewmate's shell, Claude's client - carries `GIT_TERMINAL_PROMPT=0`, and reaches a host the app signs in to only through the app's git endpoint ("Crew git through the app" below), which adds the sign-in in the app's own process.
   `GIT_CONFIG_PARAMETERS` empties the credential helpers for each host git answers with the app's sign-in alone (`ForgeSignIns.gitHosts`), read at each spawn: on this Mac `https://github.com`, `https://gitlab.com`, `https://bitbucket.org` and each host on the person's own server with a sign-in here, and on a computer that runs work github.com and each other host only once it holds a sign-in for it ("Hosts on the person's own server, there") - so neither the keychain's helper nor another program's sign-in ever answers for them under the app, while a plain host keeps the person's own helpers - and an SSH origin is the person's own agent, untouched.
-- **Dispatch-time sign-in refusal** (`src/core/workspace/forgeAuth.ts`): before a task starts, a failed `origin` fetch on an HTTPS remote of a host the app signs in to - github.com, or a known host on the person's own server - is held only when Git reports it could not read a user name with prompts disabled, or explicitly reports authentication failure, at the host's address or the git endpoint's for it (`ForgeAuthRequiredError`, carrying the host and its name).
+- **Dispatch-time sign-in refusal** (`src/core/workspace/forgeAuth.ts`):
+  before a task starts,
+  a failed `origin` fetch on an HTTPS remote of a host the app signs in to - github.com,
+  or a known host on the person's own server - is held only when Git reports it could not read a user name,
+  or the password for an address that names one,
+  with prompts disabled (never when the app refused the address itself,
+  which no sign-in mends),
+  or explicitly reports authentication failure,
+  at the host's address or the git endpoint's for it (`ForgeAuthRequiredError`,
+  carrying the host and its name).
   The worktree is not created and the task returns to the queue behind `forge-sign-in:<host>`; a host card, "Sign in to GitHub", opens Integrations with that host's sign-in started.
   When the host's existing sign-in reports `ok`, the gate is cleared and the task is dispatched again, re-fetching its base.
   The card comes down once no open task holds `forge-sign-in:<host>`, whatever lifted the last hold - a drop, a task that replaced it, a start the captain asked for, or a gate cleared any other way - and stays down after a restart (`ForgeSignInWaits`, #2089); a task still behind the gate, unqueued or not, keeps it up, and a start refused again raises it again.
@@ -410,11 +419,43 @@ No crewmate holds a code host's sign-in: every child the app starts, a crewmate'
 
 - **What it is** (`gitEndpoint.ts`): a git smart-HTTP server on `127.0.0.1` at a port chosen at each start, one per core: the home and each computer that runs work open their own over their own sign-ins (`openGitRoute`).
   It answers only a request git makes: one naming its own address as `Host`, with no `Origin`, so a web page cannot reach it.
-- **How git gets there** (`gitRouteParameters` in `src/core/hostEnv.ts`, read at each spawn): for each host with a sign-in here, `url.<endpoint>/forge/<host>/.insteadOf https://<host>/`; `http.<endpoint>/.proxy` empty, so a proxy the person set does not catch the loopback route; every credential helper emptied for the endpoint, then the shipped helper `resources/git-credential-infinitary` as its only one.
+- **How git gets there** (`gitRouteParameters` in `src/core/hostEnv.ts`,
+  read at each spawn):
+  for each host with a sign-in here,
+  `url.<endpoint>/forge/<host>/.insteadOf` each spelling of its address the app signs in at;
+  `http.<endpoint>/.proxy` empty,
+  so a proxy the person set does not catch the loopback route;
+  every credential helper emptied for the endpoint,
+  then the shipped helper `resources/git-credential-infinitary` as its only one.
   Each spawn reads the route's host lists once: the app's own git names its settings to `hostEnv`, which then leaves the route's out rather than build settings that would be replaced.
   The helper prints the user name `infinitary` and the key in the file `INFINITARY_GIT_KEY` names, and nothing else; a shell without a key gets nothing, and git fails at once.
   `CARGO_NET_GIT_FETCH_WITH_CLI=true` sends Cargo's git dependencies through git, and so through the endpoint.
-  No child carries `GIT_ASKPASS` for a sign-in or the sign-ins' folder.
+  No child carries the sign-ins' folder.
+- **Which spellings of an address** (`routedAddresses` in `src/core/hostEnv.ts`):
+  `https://<host>/` and `http://<host>/`,
+  the same two with `www.` for a public host,
+  and `https://<login>@<host>/` for each account signed in there (`ForgeSignIns.loginsOn`),
+  since a code host's own page can hand out an address with the account's name.
+  Each reaches the endpoint as the plain address does.
+  Git matches `insteadOf` letter for letter,
+  so any other spelling - another user name,
+  capitals in the host,
+  or a user name the person's own `insteadOf` rule adds - is refused:
+  the shipped helper stands as that host's only credential helper and says which address passes (`src/shared/gitRefusals.ts`).
+  For a host the app has no sign-in to, it says to sign in under Settings, Integrations.
+- **No password window** (`NO_PASSWORD_WINDOW` in `src/core/hostEnv.ts`,
+  outside issue #3221):
+  every child carries `GIT_ASKPASS` and `SSH_ASKPASS` empty,
+  `SSH_ASKPASS_REQUIRE=never`,
+  `GCM_INTERACTIVE=0` and an empty `core.askPass`,
+  so git and ssh open no desktop window and fail at once in words.
+  Empty, not unset: git and ssh each look further for a helper when the name is missing.
+  The app's own SSH sign-in to another computer names its own helper for that one run (`docs/devices.md`).
+  The app's own signing command gets SSH's helper back (`signingWindowEnv`), since a merge the person asked for waits on it.
+  An SSH key whose passphrase only a window asked for fails too:
+  the person adds it to their agent once with `ssh-add` in their own terminal,
+  or gives the project its `https://` address,
+  which the app's sign-in serves.
 - **Keys** (`keys.ts`): 32 random bytes in a 0600 file in the endpoint's 0700 folder, which each start empties.
   A task's key is made when its shell is (`withTaskGitKey`, inside `withTaskShell`, so every crewmate client gets it) and opens nothing once the task is done, dropped or gone.
   A stop a closed task left (`docs/leftover-programs.md`,
@@ -426,7 +467,11 @@ No crewmate holds a code host's sign-in: every child the app starts, a crewmate'
   The branches a task created stay with the endpoint after its key closes, until its close's sweep takes them for its stops (`takeCreated`), or its record goes (`forget`).
   Every other child - the first mate's tools, Git LFS fetching during the app's checkout, a package manager's git dependency - carries the one key that only fetches (`gitRouteEnv`); a task's hooks carry the task's key.
   A push of the app's own git gets a key for that one operation (`gitOperationKey`, `appOperation.ts`), which may push only the refs that one command names and closes when the command ends: crew processes can write the hooks and settings of the repositories the app's git runs in, so the app's git holds no sign-in either.
-  A program the person runs themselves, such as a terminal a step opens, gets the person's own git without the route (`personEnv`).
+  A program the person runs themselves,
+  such as a terminal a step opens,
+  gets the person's own git without the route and with the password helpers they chose (`personEnv`),
+  as does the app when it opens itself again after an update,
+  or opens its window beside a run.
   A developer script a task's shell runs, such as the evaluation runner's read of `origin`, opens no route of its own and keeps the shell's, its key beside the route's settings (`shellScriptEnv`); `hostEnv` drops an inherited key, as an app started from that shell must, so git under it alone fails for want of a user name.
   The phone gate gives the key only to its two Swift package resolution steps and starts the app's build, its tests and every test home under `hostEnv` (`phoneGateEnvs`, `docs/ios.md`).
 - **Which sign-in** (`signInServing` in `openGitRoute.ts`): the one function the endpoint asks for the sign-in that serves a key's owner on a host, the owner's project's account by the rule in "Several accounts on one host" above.
@@ -450,8 +495,32 @@ No crewmate holds a code host's sign-in: every child the app starts, a crewmate'
   Working branches that cannot be read push nothing.
 - **Fetch**: a task fetches any repository the sign-in can read, as before.
 - **Health**: each refusal and failure is a line in the code-host health log, and a host's 401 asks for a health read as an API refusal does.
-- **What it does not cover**: SSH origins stay the person's own agent and keys; hosts without an app sign-in keep the person's own helpers; a tool with its own git library (libgit2) does not read git's `insteadOf`; and GitHub CLI's own sign-in ("GitHub CLI's sign-in" above) and the person's other stores stay readable to a crewmate's command, which only a fenced shell closes.
-- **Tests**: `refRule.test.ts` checks the push rule over every push of up to three refs; `gitEndpoint.integration.test.ts` runs each operation crews use with real git, once straight to a local `git http-backend` and once through the endpoint, and requires the host and git to see the same bytes apart from the four edits, with Git LFS, the refusals, the app's own push and an API path; each git on the computer runs through the crew route itself, and a renamed repository's redirect, a redirect to another host, a SHA-256 repository and Git LFS locks have their own cases; `tests/e2e/crew-git-through-app.spec.ts` reads a crewmate's shell in the running app.
+- **What it does not cover**:
+  SSH origins stay the person's own agent and keys;
+  hosts the app does not sign in to keep the person's own credential helpers,
+  whose store can still ask: git's libsecret helper can make a Linux desktop ask to unlock its keyring;
+  the app's own signing of a merge or a new project's first commit asks in the person's own window, for GPG and for a locked SSH key (`signingWindowEnv`);
+  GPG asks in its own window for any other commit it signs too;
+  a shell profile that sets `GIT_ASKPASS` again names a helper the app did not;
+  a tool with its own git library (libgit2) does not read git's `insteadOf`;
+  and GitHub CLI's own sign-in ("GitHub CLI's sign-in" above) and the person's other stores stay readable to a crewmate's command,
+  which only a fenced shell closes.
+- **Tests**:
+  `refRule.test.ts` checks the push rule over every push of up to three refs;
+  `gitEndpoint.integration.test.ts` runs each operation crews use with real git,
+  once straight to a local `git http-backend` and once through the endpoint,
+  and requires the host and git to see the same bytes apart from the four edits,
+  with Git LFS,
+  the refusals,
+  the app's own push and an API path;
+  each git on the computer runs through the crew route itself,
+  and a renamed repository's redirect,
+  a redirect to another host,
+  a SHA-256 repository and Git LFS locks have their own cases;
+  `src/core/gitPasswordWindow.bounded.test.ts` runs real git over every spelling of a host's address and every set of places a password helper can be named;
+  `src/core/gitPasswordWindow.integration.test.ts` runs git and ssh on each system,
+  Windows included (`.github/windows-tests/git-password-window.yml`);
+  `tests/e2e/crew-git-through-app.spec.ts` reads a crewmate's shell in the running app.
 
 ## Hosts on your own server
 
