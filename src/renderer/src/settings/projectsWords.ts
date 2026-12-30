@@ -164,7 +164,7 @@ export const BATCH_HOLD_WORDS = {
       if (missing)
         return m.settingsProjectsBatchHeldNotStarted({
           since,
-          workflows: formatList(missing.workflows),
+          checks: formatList(missing.checks),
           branch: missing.branch,
           before: missing.before,
         });

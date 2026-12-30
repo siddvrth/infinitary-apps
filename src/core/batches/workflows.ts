@@ -7,13 +7,29 @@ import { awaitingWorkflows, lackingWorkflows, mayStillRegister } from "../forge/
 /** A workflow a batch's checks ran, by the host's id for it and the event that started it. */
 export type BatchWorkflow = NonNullable<BatchRecord["workflows"]>[number];
 
-const same = (a: { workflow?: number; event?: string }, b: BatchWorkflow) =>
-  a.workflow === b.workflow && a.event === b.event;
+/** A check as a batch counts it; `unrun` names the workflow or check of the last batch's that a row of the app's own says did not run. */
+export type BatchItem = ForgeCheck & { unrun?: string };
+
+const same = (
+  a: { workflow?: number; event?: string },
+  b: Pick<BatchWorkflow, "workflow" | "event">,
+) => a.workflow === b.workflow && a.event === b.event;
+
+/** The checks of `workflow` that `items` only skip, each name once in a fixed order. */
+function skippedIn(
+  items: readonly ForgeCheck[],
+  workflow: Pick<BatchWorkflow, "workflow" | "event">,
+): string[] {
+  const own = items.filter((item) => !item.awaited && same(item, workflow));
+  const ran = new Set(own.filter((item) => item.state !== "skipped").map((item) => item.name));
+  return [...new Set(own.map((item) => item.name))].filter((name) => !ran.has(name)).sort();
+}
 
 /**
- * The workflows a finished reading ran, each once in a fixed order; undefined while any row
+ * The workflows a finished reading ran, each once in a fixed order with the checks it only
+ * skipped; undefined while any row
  * is pending, the reading is incomplete or unreadable, no row names its workflow (a host
- * whose checks are not workflow runs), or a row stands for one that never started and nobody
+ * whose checks are not workflow runs), or a row stands for one that did not run and nobody
  * answered yet, so the next batch still expects it.
  */
 export function workflowsRan(
@@ -31,7 +47,9 @@ export function workflowsRan(
       event: item.event,
       name: item.workflowName ?? item.name,
     };
-    if (!ran.some((known) => same(known, workflow))) ran.push(workflow);
+    if (ran.some((known) => same(known, workflow))) continue;
+    const skipped = skippedIn(items, workflow);
+    ran.push({ ...workflow, ...(skipped.length ? { skipped } : {}) });
   }
   ran.sort((a, b) => a.workflow - b.workflow || a.event.localeCompare(b.event));
   return ran.length ? ran : undefined;
@@ -62,7 +80,9 @@ export function withWorkflows(
  *
  * One that still never started is read without, since its paths may leave the version out; but on
  * the first batch under another branch name it counts as failed, since a rule on the old name may
- * be all that kept it from starting ("A project's batch branch name").
+ * be all that kept it from starting ("A project's batch branch name"). So does a check that batch
+ * skips and the last finished one did not: a GitHub `pull_request` workflow cannot start by the
+ * name of the pull request's own branch, so such a rule sits on a job and skips it.
  */
 export function batchItems(
   checks: ForgeChecks,
@@ -76,13 +96,18 @@ export function batchItems(
     /** Whether the pull request conflicts, when GitHub starts no workflow on any branch. */
     conflicts: boolean;
   },
-): ForgeCheck[] {
+): BatchItem[] {
   const { workflows, repairSet } = record;
   const renamed = nameOf(version.branch) !== readUnder(record);
   const whole = checks.complete !== false && !checks.problem && !version.conflicts;
   const missing =
-    renamed && whole && !mayStillRegister(version.pushed, version.now)
-      ? lackingWorkflows(checks.items, workflows, "failure")
+    renamed && whole
+      ? [
+          ...(mayStillRegister(version.pushed, version.now)
+            ? []
+            : neverStarted(checks.items, workflows)),
+          ...newlySkipped(checks.items, workflows),
+        ]
       : [];
   const answered = repairSet?.passed?.head === version.head ? repairSet.passed.checks : [];
   return awaitingWorkflows(
@@ -97,16 +122,47 @@ export function batchItems(
   );
 }
 
-/** What a hold says of the workflows that never started on `branch`, the first under its name. */
+function neverStarted(items: readonly ForgeCheck[], expected?: BatchWorkflow[]): BatchItem[] {
+  return lackingWorkflows(items, expected, "failure").map((row) => ({
+    ...row,
+    unrun: row.workflowName,
+  }));
+}
+
+/**
+ * One failed row for each check of the `expected` workflows that `items` skip and the reading
+ * those come from did not. It is told by the skipped name, never by one that ran: a matrix job,
+ * or one that calls another workflow, goes by a shorter name of its own while it is skipped.
+ */
+function newlySkipped(items: readonly ForgeCheck[], expected: BatchWorkflow[] = []): BatchItem[] {
+  return expected.flatMap(({ workflow, event, name: workflowName, skipped = [] }) =>
+    skippedIn(items, { workflow, event })
+      .filter((name) => !skipped.includes(name))
+      .map((name) => ({
+        // i18n-exempt: a check row named as a workflow that never started is
+        name: `${name} (skipped)`,
+        state: "failure",
+        awaited: true,
+        unrun: name,
+        workflow,
+        workflowName,
+        event,
+      })),
+  );
+}
+
+/** What a hold says of what did not run on `branch`, the first under its name. */
 export function notStartedOn(
-  items: readonly ForgeCheck[],
+  items: readonly BatchItem[],
   record: BatchRecord,
   branch: string,
 ): Pick<BatchHold, "notStarted"> {
-  const workflows = items.flatMap(({ awaited, state, workflowName }) =>
-    awaited && isRedCheckState(state) && workflowName ? [workflowName] : [],
+  const checks = new Map(
+    items.flatMap(({ name, state, unrun }) =>
+      unrun && isRedCheckState(state) ? [[name, unrun] as const] : [],
+    ),
   );
-  return workflows.length
-    ? { notStarted: { workflows: [...new Set(workflows)], branch, before: readUnder(record) } }
+  return checks.size
+    ? { notStarted: { checks: [...checks.values()], branch, before: readUnder(record) } }
     : {};
 }

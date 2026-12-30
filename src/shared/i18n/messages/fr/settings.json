@@ -2276,7 +2276,7 @@
     "many": "Retenu depuis {since} : une modification n’a pas pu être reprise, donc {count} modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite.",
     "other": "Retenu depuis {since} : une modification n’a pas pu être reprise, donc {count} modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite."
   },
-  "settingsProjectsBatchHeldNotStarted": "Retenu depuis {since} : {workflows} n’a pas démarré sur la branche de ce lot, {branch}. La branche du lot précédent commençait par {before}, une règle la nomme donc peut-être encore ainsi. Ajoutez le nouveau nom à la règle, puis réessayez.",
+  "settingsProjectsBatchHeldNotStarted": "Retenu depuis {since} : {checks} ne s’est pas exécuté sur la branche de ce lot, {branch}. La branche du lot précédent commençait par {before}, une règle la nomme donc peut-être encore ainsi. Ajoutez le nouveau nom à la règle, puis réessayez.",
   "settingsProjectsBatchHeldRefused": "Retenu depuis {since} : la fusion a été refusée là où le projet est hébergé : {detail}",
   "settingsProjectsBatchHeldRules": "Retenu depuis {since} : ses vérifications ont réussi, mais une règle le retient là où le projet est hébergé, par exemple une revue requise. Il sera fusionné tout seul dès que cette règle le laissera passer.",
   "settingsProjectsBatchHeldSince": {

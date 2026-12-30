@@ -204,23 +204,24 @@ export const batchHoldSchema = z.object({
    */
   firstFailed: z.string().optional(),
   /**
-   * Workflows the last finished batch ran that never started on this one, the first under another
-   * batch branch name (docs/forge.md, "A project's batch branch name"): `branch` is the held
+   * What the last finished batch ran and this one, the first under another batch branch name, did
+   * not (docs/forge.md, "A project's batch branch name"): each workflow that never started and
+   * each check that was skipped, by its name. `branch` is the held
    * batch's, and `before` the name the last one's was made from. Their rows are among `checks`,
    * so the hold is answered as any other. An older app shows only those rows.
    */
   notStarted: z
-    .object({ workflows: z.array(z.string()), branch: z.string(), before: z.string() })
+    .object({ checks: z.array(z.string()), branch: z.string(), before: z.string() })
     .optional(),
 });
 export type BatchHold = z.infer<typeof batchHoldSchema>;
 
-/** The workflows a hold is for, where their not starting on its branch is all that holds it. */
+/** What did not run on a held batch's newly named branch, where that is all that holds it. */
 export function onlyNotStarted(
   hold: Pick<BatchHold, "checks" | "notStarted"> | undefined,
 ): BatchHold["notStarted"] {
   const missing = hold?.notStarted;
-  return missing && new Set(hold.checks).size === missing.workflows.length ? missing : undefined;
+  return missing && new Set(hold.checks).size === missing.checks.length ? missing : undefined;
 }
 
 /**
@@ -843,15 +844,24 @@ const batchRecordShape = z.object({
    * The workflows the project's last finished batch reading ran, each by the host's id for
    * it and the event that started it (docs/forge.md, "A batch's own workflows"): a later
    * batch version stays pending until each has a run there, or `WORKFLOWS_WAIT_MS`
-   * after its push. An older app ignores it.
+   * after its push. `skipped` names the checks of it that reading only skipped, absent for none
+   * and where it was saved before they were kept. An older app ignores both.
    */
   workflows: z
-    .array(z.object({ workflow: z.number(), event: z.string(), name: z.string() }))
+    .array(
+      z.object({
+        workflow: z.number(),
+        event: z.string(),
+        name: z.string(),
+        skipped: z.array(z.string()).optional(),
+      }),
+    )
     .optional(),
   /**
    * The batch branch name that reading's batch was made from, absent for the app's own: a batch
-   * under another name holds on a workflow that never starts, since a rule on the old name may be
-   * all that kept it from starting. An older app drops it, and then waits and reads on without it.
+   * under another name holds on a workflow that never starts and on a check skipped there alone,
+   * since a rule on the old name may be all that kept it from running. An older app drops it, and
+   * then waits and reads on without it.
    */
   workflowsOn: z.string().optional(),
   /**

@@ -109,7 +109,7 @@ Ces lignes suivent la documentation de Bitbucket et n’ont pas été exécutée
 Pour donner aux branches des lots un nom à vous, ouvrez le projet dans **Réglages → Projets** et écrivez-le dans **Nom de branche des lots**, par exemple `acme/batch-`.
 Le prochain lot reçoit alors une branche comme `acme/batch-1a2b3c4d` ; un lot déjà ouvert garde sa branche.
 Avant d’enregistrer, ajoutez le nouveau nom à côté de `infinitary-batch/` dans les lignes ci-dessus et dans toute règle hors de vos fichiers, comme un jeu de règles de branches ou un motif Jenkins : une vérification qui ne démarre que sur l’ancien nom ne démarre pas sur le nouveau.
-Sur GitHub, un workflow qui ne démarre pas sur le premier lot portant un nouveau nom retient ce lot, et le lot indique lequel.
+Sur GitHub, un workflow qui ne démarre pas sur le premier lot portant un nouveau nom, ou une vérification exécutée auparavant et ignorée sur ce lot, retient ce lot, et le lot indique son nom.
 
 ## Demander au second {#ask-the-first-mate}
 

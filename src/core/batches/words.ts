@@ -28,7 +28,7 @@ export const BATCH_WORDS = {
       return said("feedBatchHeldNotStarted", {
         project,
         label,
-        workflows: formatList(missing.workflows),
+        checks: formatList(missing.checks),
       });
     const named = namedCheck(redChecks(held.checks, held.notRun, held.firstFailed));
     if ("count" in named)
@@ -292,8 +292,8 @@ export const BATCH_TURN_WORDS = {
     `${HOME.The} waited ${Math.round(waitedMs / 60_000)} minutes for this write's turn at ${behind.project}'s batches, behind ${turnBehind(behind)} when it was asked, and dropped it before it ran, so nothing of it was recorded there. Send it again.`,
 } as const;
 
-/** Why workflows may not have started on a batch under a new branch name, for whoever repairs it. */
+/** Why what the last batch ran may not have run on one under a new branch name, for whoever repairs it. */
 export function notStartedCause(missing: NonNullable<BatchHold["notStarted"]>): string {
   // i18n-exempt: served to the first mate and the crewmate, never shown to a person
-  return `${missing.workflows.join(", ")} never started on ${missing.branch}: the last batch's branch started with ${missing.before}, so a rule on that name, in the project's files or in its host's or check service's settings, is the likely cause. The repair adds the new name to the rule.`;
+  return `${missing.checks.join(", ")} did not run on ${missing.branch}: the last batch's branch started with ${missing.before}, so a rule on that name, in the project's files or in its host's or check service's settings, is the likely cause. The repair adds the new name to the rule, or declares this version passed where its changes rightly leave one out.`;
 }

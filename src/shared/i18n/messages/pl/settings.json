@@ -2324,7 +2324,7 @@
     "many": "Wstrzymany od {since}: jednej ze zmian nie udało się dołączyć, więc czeka {count} zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.",
     "other": "Wstrzymany od {since}: jednej ze zmian nie udało się dołączyć, więc czeka {count} zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce."
   },
-  "settingsProjectsBatchHeldNotStarted": "Wstrzymany od {since}: {workflows} nie uruchomiło się na gałęzi tego pakietu, {branch}. Gałąź poprzedniego pakietu zaczynała się od {before}, więc jakaś reguła może nadal wskazywać tę nazwę. Dodaj do reguły nową nazwę, a potem spróbuj ponownie.",
+  "settingsProjectsBatchHeldNotStarted": "Wstrzymany od {since}: na gałęzi tego pakietu, {branch}, nie uruchomiło się: {checks}. Gałąź poprzedniego pakietu zaczynała się od {before}, więc jakaś reguła może nadal wskazywać tę nazwę. Dodaj do reguły nową nazwę, a potem spróbuj ponownie.",
   "settingsProjectsBatchHeldRefused": "Wstrzymany od {since}: scalenia odmówiono tam, gdzie znajduje się projekt: {detail}",
   "settingsProjectsBatchHeldRules": "Wstrzymany od {since}: jego kontrole zostały zaliczone, ale blokuje go reguła obowiązująca tam, gdzie znajduje się projekt, na przykład wymagana recenzja. Scali się sam, gdy tylko ta reguła go przepuści.",
   "settingsProjectsBatchHeldSince": {

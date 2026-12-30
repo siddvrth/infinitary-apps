@@ -2180,7 +2180,7 @@
     "plural": "count",
     "other": "{since} から保留中：変更を取り込めなかったため、承認済みの変更{count}件が待機しています。その間に承認した変更は、その後ろに並びます。"
   },
-  "settingsProjectsBatchHeldNotStarted": "{since} から保留中：この一括プルリクエストのブランチ {branch} で {workflows} が開始されませんでした。前回のブランチは {before} で始まっていたため、その名前を指定したルールが残っている可能性があります。ルールに新しい名前を追加してから、もう一度お試しください。",
+  "settingsProjectsBatchHeldNotStarted": "{since} から保留中：この一括プルリクエストのブランチ {branch} で {checks} が実行されませんでした。前回のブランチは {before} で始まっていたため、その名前を指定したルールが残っている可能性があります。ルールに新しい名前を追加してから、もう一度お試しください。",
   "settingsProjectsBatchHeldRefused": "{since} から保留中：プロジェクトの保管先でマージが拒否されました：{detail}",
   "settingsProjectsBatchHeldRules": "{since} から保留中：チェックには合格しましたが、プロジェクトの保管先のルール（必須のレビューなど）により保留されています。そのルールが許可すると、自動でマージされます。",
   "settingsProjectsBatchHeldSince": {

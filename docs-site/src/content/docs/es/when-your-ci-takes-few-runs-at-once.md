@@ -109,7 +109,7 @@ Estas líneas siguen la documentación de Bitbucket y no se han ejecutado en un 
 Para dar a las ramas de los lotes un nombre propio, abre el proyecto en **Configuración → Proyectos** y escríbelo en **Nombre de la rama de los lotes**, por ejemplo `acme/batch-`.
 El próximo lote recibe entonces una rama como `acme/batch-1a2b3c4d`; un lote ya abierto conserva su rama.
 Antes de guardar, agrega el nombre nuevo junto a `infinitary-batch/` en las líneas de arriba y en cualquier regla que esté fuera de tus archivos, como un conjunto de reglas de ramas o un patrón de Jenkins: una comprobación que solo se inicia con el nombre anterior no se inicia con el nuevo.
-En GitHub, un flujo de trabajo que no se inicia en el primer lote con un nombre nuevo retiene ese lote, y el lote dice cuál es.
+En GitHub, un flujo de trabajo que no se inicia en el primer lote con un nombre nuevo, o una comprobación que antes se ejecutaba y allí se omite, retiene ese lote, y el lote dice cuál es.
 
 ## Pregúntale al primer oficial {#ask-the-first-mate}
 

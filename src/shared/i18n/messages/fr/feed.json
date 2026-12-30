@@ -52,7 +52,7 @@
     "many": "{project} : {label} est retenu, car {count} vérifications n’ont pas réussi. Les modifications approuvées entre-temps l’attendent.",
     "other": "{project} : {label} est retenu, car {count} vérifications n’ont pas réussi. Les modifications approuvées entre-temps l’attendent."
   },
-  "feedBatchHeldNotStarted": "{project} : {label} est retenu, car {workflows} n’a pas démarré sur sa branche au nouveau nom.",
+  "feedBatchHeldNotStarted": "{project} : {label} est retenu, car {checks} ne s’est pas exécuté sur sa branche au nouveau nom.",
   "feedBatchHeldRefused": "{project} : {label} est retenu, car la fusion a été refusée là où le projet est hébergé : {detail}",
   "feedBatchHeldRemoved": "{project} : {label} est retenu, car la fusion a été refusée là où le projet est hébergé : {place} a retiré la demande de tirage de sa file de fusion sans la fusionner ; sa page là-bas dit pourquoi.",
   "feedBatchHeldRemovedHost": "{project} : {label} est retenu, car la fusion a été refusée là où le projet est hébergé : l’hébergeur du projet a retiré la demande de tirage de sa file de fusion sans la fusionner ; sa page là-bas dit pourquoi.",

@@ -8,7 +8,8 @@ import { WORKFLOWS_WAIT_MS } from "../forge/awaitedWorkflows";
 // for this setting, "the project setting needs to handle cases where a user already started doing
 // batches under the old naming": an open, held or rebuilding batch keeps the branch name it opened
 // with, the next batch takes the new one, and a workflow that does not start on the first batch
-// under a new name holds that batch.
+// under a new name holds that batch. A check that batch skips holds it too, from the person's
+// answer "Hold the batch and name the check that skipped" (INF-23273).
 //
 // The project and its host are `batchesHarness.ts`.
 
@@ -161,15 +162,16 @@ const job = (state: ForgeCheckState, workflow: typeof BATCH): ForgeCheck => ({
 const REVIEW_ONLY = [job("success", REVIEW)];
 const BOTH = [job("success", BATCH), ...REVIEW_ONLY];
 
-/** The first batch merged under the app's own name with both workflows run, and the second open under `index`'s name. */
+/** The first batch merged under the app's own name with `ran` as its checks, and the second open under `index`'s name. */
 async function secondBatch(
   index: number,
   changes: readonly BatchChange[] = [SECOND],
+  ran: ForgeCheck[] = BOTH,
 ): Promise<Home> {
   const home = setup();
   home.approve(FIRST);
   await home.pass();
-  home.host.report(BOTH);
+  home.host.report(ran);
   home.host.ready("clean");
   await home.pass();
   expect(home.host.merges).toHaveLength(1);
@@ -193,7 +195,7 @@ describe("a workflow that does not start on the first batch under another branch
     const { hold, branch } = home.open();
     expect(home.host.merges).toHaveLength(1);
     expect(branch).toMatch(/^acme\/batch-/);
-    const notStarted = { workflows: ["CI"], branch, before: "infinitary-batch/" };
+    const notStarted = { checks: ["CI"], branch, before: "infinitary-batch/" };
     expect(hold).toMatchObject({ reason: "checks", checks: ["CI (not started)"], notStarted });
     // A batch of one change is repaired by that change's own task, which reads the cause here.
     expect(home.place(SECOND)).toMatchObject({ state: "failed", notStarted });
@@ -206,7 +208,7 @@ describe("a workflow that does not start on the first batch under another branch
     await home.pass();
     expect(home.heard.held).toHaveLength(1);
     expect(home.heard.held[0]?.batch.hold?.notStarted).toMatchObject({
-      workflows: ["CI"],
+      checks: ["CI"],
       before: "infinitary-batch/",
     });
   });
@@ -231,7 +233,7 @@ describe("a workflow that does not start on the first batch under another branch
     await home.pass();
     expect(home.host.merges).toHaveLength(1);
     expect(home.open().hold?.notStarted).toMatchObject({
-      workflows: ["CI"],
+      checks: ["CI"],
       before: "infinitary-batch/",
     });
   });
@@ -288,6 +290,88 @@ describe("a workflow that does not start on the first batch under another branch
     await home.pass();
     const { hold, branch } = home.open();
     expect(branch).toMatch(/^release-train\//);
-    expect(hold?.notStarted).toEqual({ workflows: ["CI"], branch, before: "acme/batch-" });
+    expect(hold?.notStarted).toEqual({ checks: ["CI"], branch, before: "acme/batch-" });
   });
+});
+
+/** What a check of CI did in a batch: a job its own condition leaves out reads as skipped. */
+const DID = ["ran", "skipped", "absent"] as const;
+type Did = (typeof DID)[number];
+
+/** Both workflows of a batch, CI with two checks that did `browser` and `unit`. */
+const reading = (browser: Did, unit: Did): ForgeCheck[] => [
+  ...Object.entries({ "Browser tests": browser, "Unit tests": unit }).flatMap(([name, did]) =>
+    did === "absent"
+      ? []
+      : [{ ...job(did === "ran" ? "success" : "skipped", BATCH), name } satisfies ForgeCheck],
+  ),
+  ...REVIEW_ONLY,
+];
+
+describe("a check that is only skipped on the first batch under another branch name", () => {
+  it("holds that batch at once, naming the check, its branch and the earlier name, until the check runs", async () => {
+    const home = await secondBatch(1, [SECOND], reading("ran", "ran"));
+    home.host.report(reading("skipped", "ran"));
+    await home.pass();
+    const { hold, branch } = home.open();
+    expect(home.host.merges).toHaveLength(1);
+    const notStarted = { checks: ["Browser tests"], branch, before: "infinitary-batch/" };
+    expect(hold).toMatchObject({
+      reason: "checks",
+      checks: ["Browser tests (skipped)"],
+      notStarted,
+    });
+    expect(home.place(SECOND)).toMatchObject({ state: "failed", notStarted });
+
+    home.host.report(reading("ran", "ran"));
+    await home.pass();
+    await home.pass();
+    expect(home.host.merges).toHaveLength(2);
+  });
+
+  it("merges once the hold is answered as passed, and the same skip holds no batch under a later name", async () => {
+    const home = await secondBatch(1, [SECOND], reading("ran", "ran"));
+    home.host.report(reading("skipped", "ran"));
+    await home.pass();
+    expect(await home.batches.declarePassed(REPO, home.open().head)).toBeUndefined();
+    await home.pass();
+    await home.pass();
+    expect(home.host.merges).toHaveLength(2);
+
+    named(home, 2);
+    home.approve(THIRD);
+    await home.pass();
+    home.host.ready("clean");
+    home.host.report(reading("skipped", "ran"));
+    await home.pass();
+    expect(home.host.merges).toHaveLength(3);
+  });
+
+  // Bounded check: two checks of one workflow, each run, skipped or absent in the last batch and
+  // in this one, on the real Batches over its stand-in host.
+  for (const [index, name] of [
+    [1, "under another name"],
+    [0, "under the same name"],
+  ] as const)
+    it(`holds a batch ${name} for just what the last batch ran and it did not, whatever its two checks did in each`, async () => {
+      const both = DID.flatMap((browser) => DID.map((unit) => [browser, unit] as const));
+      for (const last of both)
+        for (const present of both) {
+          const unrun: string[] = [];
+          const known = last.some((did) => did !== "absent");
+          if (index === 1 && known) {
+            if (present.every((did) => did === "absent")) unrun.push("CI");
+            if (present[0] === "skipped" && last[0] !== "skipped") unrun.push("Browser tests");
+            if (present[1] === "skipped" && last[1] !== "skipped") unrun.push("Unit tests");
+          }
+
+          const home = await secondBatch(index, [SECOND], reading(...last));
+          home.host.report(reading(...present));
+          home.advance(WORKFLOWS_WAIT_MS);
+          await home.pass();
+          const order = `${last.join(", ")} before; ${present.join(", ")} now`;
+          expect(home.record().open?.hold?.notStarted?.checks ?? [], order).toEqual(unrun);
+          expect(home.host.merges, order).toHaveLength(unrun.length ? 1 : 2);
+        }
+    }, 60_000);
 });

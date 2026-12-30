@@ -2738,7 +2738,8 @@ Evidence: `src/core/batches/combine.outside.test.ts` (real git with a pull reque
 A host can register a batch version's workflow runs at different moments: GitHub starts a pull request's `pull_request_target` runs at once, but its `pull_request` runs only once it has computed the pull request's test merge, which took 92 seconds for a batch of 27 changes.
 A reading of the fast runs alone, all passed, would otherwise read green and merge the batch before its own checks ran.
 So the project's batch record keeps the workflows its last finished batch reading ran,
-each by the host's id for it and the event that started it (`BatchRecord.workflows`,
+each by the host's id for it and the event that started it,
+with the names of its checks that reading only skipped (`BatchRecord.workflows`,
 `workflowsRan` in `src/core/batches/workflows.ts`):
 a reading counts as finished when it is complete,
 readable and has nothing pending while its pull request does not conflict,
@@ -3784,11 +3785,16 @@ The page says so while another name is typed and not saved yet.
 On GitHub, where a workflow the last finished batch ran has not started on the first batch under another name after the ten-minute wait ("A batch's own workflows"),
 that workflow counts as failed,
 so the batch holds rather than merges unchecked, naming the workflow, the branch and the name before it (`BatchRecord.workflowsOn`, `BatchHold.notStarted`).
-It is answered as any hold is, and whoever repairs it is told that a rule on the old name is the likely cause (`notStartedCause`).
+So does a check of such a workflow that this batch only skips and the last finished one did not, at once and by the check's own name:
+a `pull_request` workflow has no trigger on the pull request's own branch, so a rule on that name sits in a job's `if`, and GitHub reports the job skipped, which counts as passed anywhere else.
+Which condition skipped it is not in the reading, so a check that rightly skips, for the paths a batch changes, holds that one batch too.
+Either is answered as any hold is,
+and whoever repairs it is told that a rule on the old name is the likely cause,
+and to declare the version passed where its changes rightly leave a check out (`notStartedCause`).
 A host whose checks name no workflow, as GitLab's and Bitbucket's do not, gives nothing to compare, so nothing holds there.
 
 Evidence:
-`src/core/batches/batchBranchName.test.ts` (an open batch across every order of name changes, holds and restarts; the hold for a workflow that never starts),
+`src/core/batches/batchBranchName.test.ts` (an open batch across every order of name changes, holds and restarts; the hold for a workflow that never starts and for a check that is only skipped),
 `src/core/workspace/batchBranchCheck.test.ts` (the refusals, against real git),
 and the journey `tests/e2e/batch-branch-name.spec.ts`,
 which sets the name by keys.

@@ -2324,7 +2324,7 @@
     "many": "Zadržena od {since}: změnu se nepodařilo přenést do dávky, takže čeká {count} schválené změny. Změny, které mezitím schválíte, čekají v řadě za ní.",
     "other": "Zadržena od {since}: změnu se nepodařilo přenést do dávky, takže čeká {count} schválených změn. Změny, které mezitím schválíte, čekají v řadě za ní."
   },
-  "settingsProjectsBatchHeldNotStarted": "Zadržena od {since}: {workflows} se na větvi této dávky, {branch}, nespustilo. Větev poslední dávky začínala na {before}, takže to může mít některé pravidlo stále uvedené. Přidejte do pravidla nový název a zkuste to znovu.",
+  "settingsProjectsBatchHeldNotStarted": "Zadržena od {since}: na větvi této dávky, {branch}, neproběhlo: {checks}. Větev poslední dávky začínala na {before}, takže to může mít některé pravidlo stále uvedené. Přidejte do pravidla nový název a zkuste to znovu.",
   "settingsProjectsBatchHeldRefused": "Zadržena od {since}: sloučení bylo odmítnuto tam, kde projekt sídlí: {detail}",
   "settingsProjectsBatchHeldRules": "Zadržena od {since}: její kontroly prošly, ale zadržuje ji pravidlo tam, kde projekt sídlí, například povinné posouzení. Sloučí se sama, jakmile ji to pravidlo pustí.",
   "settingsProjectsBatchHeldSince": {

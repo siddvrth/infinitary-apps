@@ -2276,7 +2276,7 @@
     "many": "Retido desde as {since}: não foi possível incluir uma alteração, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
     "other": "Retido desde as {since}: não foi possível incluir uma alteração, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele."
   },
-  "settingsProjectsBatchHeldNotStarted": "Retido desde as {since}: {workflows} não começou no branch deste lote, {branch}. O branch do lote anterior começava com {before}, então uma regra talvez ainda use esse nome. Adicione o novo nome à regra e tente de novo.",
+  "settingsProjectsBatchHeldNotStarted": "Retido desde as {since}: {checks} não foi executado no branch deste lote, {branch}. O branch do lote anterior começava com {before}, então uma regra talvez ainda use esse nome. Adicione o novo nome à regra e tente de novo.",
   "settingsProjectsBatchHeldRefused": "Retido desde as {since}: a mesclagem foi recusada onde o projeto fica: {detail}",
   "settingsProjectsBatchHeldRules": "Retido desde as {since}: as verificações passaram, mas uma regra onde o projeto fica o retém, como uma revisão obrigatória. Ele é mesclado sozinho assim que essa regra permitir.",
   "settingsProjectsBatchHeldSince": {
