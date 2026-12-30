@@ -43,6 +43,12 @@ export const accountViewSchema = z.object({
    */
   keepGoingOnCredits: z.boolean().optional(),
   /**
+   * The person tried the account past its spent reading, so it goes by its
+   * provider's answers until the next refusal (docs/quota.md, "An account
+   * that takes no turn"). Absent is no, and on an older side.
+   */
+  goesByAnswers: z.boolean().optional(),
+  /**
    * The allowance reader the person saved for this account (docs/quota.md,
    * "An allowance reader"), so Settings can show and edit it. Absent is
    * none, and on an older side.

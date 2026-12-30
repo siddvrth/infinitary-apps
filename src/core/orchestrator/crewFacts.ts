@@ -46,7 +46,7 @@ import type { LaneHold } from "./crewRuntime";
 import type { CrewmateRestart } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { premiumRetryPossible } from "./holds";
-import type { AccountServeability } from "./idleLadder";
+import type { AccountHoldFacts, AccountServeability, TaskAccount } from "./idleAccountHolds";
 import { blockedText, gateText } from "./intake";
 import type { PersonalBriefFacts } from "./intentBrief";
 import { crewJob } from "./jobWakes";
@@ -758,7 +758,7 @@ export class CrewFacts {
             model: held.cutOff.model,
             ...(held.cutOff.limit !== undefined ? { limit: held.cutOff.limit } : {}),
           }
-        : { kind: "account" };
+        : { kind: "account", ...(held.cutOff.class === "paused" ? { paused: true as const } : {}) };
     // This computer's update, or the update of the computer the task runs on.
     if (this.core.updates.heldForUpdate(taskId)) return { kind: "update" };
     if (this.core.updates.waitsForUpdateThere(taskId)) return { kind: "update" };
@@ -771,15 +771,26 @@ export class CrewFacts {
     return undefined;
   }
 
-  /** The cut-off standing on the account the task's lane runs on (`IdleLadder.heldBy`). */
+  /**
+   * The task's account takes no turn on its model, by its own settings and
+   * reading alone: a refusal is left out, since it ends its own turn.
+   */
+  accountStopped(taskId: string): boolean {
+    return this.core.ladder.stoppedByAccount(this.laneAccount(taskId));
+  }
+
+  /** What holds the account the task's lane runs on (`IdleLadder.heldBy`). */
   private accountHeld(taskId: string) {
+    return this.core.ladder.heldBy(this.laneAccount(taskId));
+  }
+
+  private laneAccount(taskId: string): TaskAccount {
     const record = this.core.options.tasks.get(taskId);
-    const accountId = this.core.tasks.get(taskId)?.accountId ?? record?.accountId;
-    return this.core.ladder.heldBy({
+    return {
       id: taskId,
-      accountId: accountId ?? null,
+      accountId: this.core.tasks.get(taskId)?.accountId ?? record?.accountId ?? null,
       deviceId: record?.deviceId ?? null,
-    });
+    };
   }
 
   /**
@@ -1349,6 +1360,7 @@ export function serveabilityOf(options: CrewSupervisorOptions): AccountServeabil
     cutOff: (account) => machines?.cutOffOf(account) ?? here?.cutOff(account),
     modelHeld: (account, model) =>
       machines?.modelHeldOf?.(account, model) ?? here?.modelHeld?.(account, model),
+    stop: (account, model) => machines?.stopOf?.(account, model) ?? here?.stop?.(account, model),
     providerName: (account) => {
       const place = machines?.accountPlace(account);
       return place
@@ -1357,6 +1369,20 @@ export function serveabilityOf(options: CrewSupervisorOptions): AccountServeabil
     },
     known: (account) => machines?.knows(account) ?? true,
     movesByItself: (taskId, account) => here?.movesByItself?.(taskId, account) ?? false,
+  };
+}
+
+/** What the idle ladder's account holds read of the crew (`AccountHoldFacts`), from the options and its turns. */
+export function accountHoldFacts(
+  options: CrewSupervisorOptions,
+  turns: () => Pick<CrewTurns, "spentMove" | "accountStops">,
+): Pick<AccountHoldFacts, "serveability" | "spentMove" | "accountHeld" | "stopHeldTurns"> {
+  const serveability = serveabilityOf(options);
+  return {
+    ...(serveability ? { serveability } : {}),
+    ...(options.router ? { spentMove: (taskId) => turns().spentMove(taskId) } : {}),
+    ...(options.accountHeld ? { accountHeld: options.accountHeld } : {}),
+    stopHeldTurns: () => turns().accountStops.check(),
   };
 }
 

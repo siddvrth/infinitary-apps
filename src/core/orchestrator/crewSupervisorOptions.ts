@@ -62,6 +62,7 @@ import type { CheckWatcherHost } from "./checkWatch";
 import type { CrewmateSpec } from "./crewSession";
 import type { RunBatchFacts } from "./deliveryWakes";
 import type { WriteAskSent } from "./githubGateway";
+import type { AccountHeldNews } from "./idleAccountHolds";
 import type { AccountServeability } from "./idleLadder";
 import type { PersonalBriefFacts } from "./intentBrief";
 import type { BoundJob } from "./jobWakes";
@@ -660,6 +661,8 @@ export type CrewSupervisorOptions = {
    * held.
    */
   costLimits?: import("./costLimits").CostLimitFacts;
+  /** An account began to hold crew work that waits on it, once per hold (`AccountHolds`); absent, only the first mate hears. */
+  accountHeld?: (news: AccountHeldNews) => void;
   /** Records per-turn usage for burn tracking (D-18), per account. */
   recordUsage?: (input: {
     taskId: string;

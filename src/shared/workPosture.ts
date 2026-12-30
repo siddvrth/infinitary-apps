@@ -10,6 +10,8 @@ import { CUT_OFF_CLASSES } from "./authFailure";
  */
 export const accountHoldSchema = z.object({
   class: z.enum(CUT_OFF_CLASSES),
+  /** The person paused the account; sent with the class `refused`, which is all an older side reads. */
+  paused: z.literal(true).optional(),
   provider: z.string(),
   resetsAt: z.number().optional(),
   /** The model held for usage credits while the plan has room (`docs/quota.md`, "A hold on one model"). */

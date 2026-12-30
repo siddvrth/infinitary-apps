@@ -1,4 +1,6 @@
 {
+  "feedAccountPausedCrewWaits": "Le travail de l’équipage sur {account} attend tant que le compte est en pause.",
+  "feedAccountSpentCrewWaits": "Le travail de l’équipage sur {account} attend la réinitialisation de son allocation.",
   "feedAddListingMoved": "Impossible d’ajouter « {title} » : la version affichée sur sa carte n’est plus répertoriée dans Communauté.",
   "feedAddListingUnread": "Impossible d’ajouter « {title} » : la liste de Communauté n’a pas pu être lue. Redemandez l’ajout.",
   "feedAddListingWithdrawn": "Impossible d’ajouter « {title} » : l’élément a été retiré de Communauté.",
@@ -234,6 +236,7 @@
   "feedMicrophoneStopped": "Infinitary a arrêté {program} : tentative d’utilisation du micro",
   "feedMicrophoneStoppedAny": "Infinitary a arrêté un programme : tentative d’utilisation du micro",
   "feedModelCreditsRanOut": "ce modèle a besoin d’utilisation supplémentaire, et elle est épuisée - le travail reprend dès que l’utilisation supplémentaire a de nouveau de la marge ou que le forfait se réinitialise",
+  "feedModelSpentCrewWaits": "Le travail de l’équipage sur {account} qui a besoin de {model} attend la réinitialisation de cette allocation.",
   "feedMoved": "Passée à un modèle plus puissant : se poursuit en {key}",
   "feedMovedOnTier": "Passée à un modèle plus puissant : {tier} ; se poursuit en {key}",
   "feedNoChecksEnded": "Projet {name} · exige de nouveau les vérifications : {check} s’est exécutée sur {change}.",

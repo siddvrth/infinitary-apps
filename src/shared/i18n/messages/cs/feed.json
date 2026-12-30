@@ -1,4 +1,6 @@
 {
+  "feedAccountPausedCrewWaits": "Práce posádky na účtu {account} čeká, protože je účet pozastavený.",
+  "feedAccountSpentCrewWaits": "Práce posádky na účtu {account} čeká, až se limit obnoví.",
   "feedAddListingMoved": "„{title}“ se nepodařilo přidat: verze zobrazená na kartě už v Komunitě není uvedena.",
   "feedAddListingUnread": "„{title}“ se nepodařilo přidat: seznam v Komunitě se nepodařilo načíst. Požádejte o přidání znovu.",
   "feedAddListingWithdrawn": "„{title}“ se nepodařilo přidat: položka byla z Komunity stažena.",
@@ -242,6 +244,7 @@
   "feedMicrophoneStopped": "Infinitary zastavil program {program}: pokusil se použít mikrofon",
   "feedMicrophoneStoppedAny": "Infinitary zastavil program: pokusil se použít mikrofon",
   "feedModelCreditsRanOut": "tento model potřebuje využití navíc a to je vyčerpané – pokračuje, jakmile bude využití navíc znovu k dispozici nebo se tarif obnoví",
+  "feedModelSpentCrewWaits": "Práce posádky na účtu {account}, která potřebuje {model}, čeká, až se tento limit obnoví.",
   "feedMoved": "Přesunuto na silnější model: pokračuje jako {key}",
   "feedMovedOnTier": "Přesunuto na silnější model: {tier}; pokračuje jako {key}",
   "feedNoChecksEnded": "Projekt {name} · znovu vyžaduje kontroly pull requestů: kontrola {check} proběhla na změně {change}.",

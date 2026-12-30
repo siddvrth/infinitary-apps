@@ -1,4 +1,6 @@
 {
+  "feedAccountPausedCrewWaits": "{account} 已暫停，其上的船員工作正在等待。",
+  "feedAccountSpentCrewWaits": "{account} 上的船員工作正在等待其額度重置。",
   "feedAddListingMoved": "無法新增「{title}」：卡片上顯示的版本已不在社群的清單中。",
   "feedAddListingUnread": "無法新增「{title}」：無法讀取社群的清單。請再要求新增一次。",
   "feedAddListingWithdrawn": "無法新增「{title}」：它已從社群撤下。",
@@ -218,6 +220,7 @@
   "feedMicrophoneStopped": "Infinitary 已停止 {program}：它試圖使用麥克風",
   "feedMicrophoneStoppedAny": "Infinitary 已停止一個程式：它試圖使用麥克風",
   "feedModelCreditsRanOut": "這個模型需要額外用量，而它已用完 - 額外用量重新有餘裕或方案重置後會繼續",
+  "feedModelSpentCrewWaits": "{account} 上需要 {model} 的船員工作正在等待該額度重置。",
   "feedMoved": "已改用更強的模型：由 {key} 接續",
   "feedMovedOnTier": "已改用更強的模型：{tier}；由 {key} 接續",
   "feedNoChecksEnded": "專案 {name} · 重新要求 pull request 檢查：{check} 在 {change} 上執行了。",

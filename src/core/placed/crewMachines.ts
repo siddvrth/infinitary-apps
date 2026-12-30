@@ -9,6 +9,7 @@ import type { StayingCopy } from "../computers/copyClose";
 import { type ContractChangeName, contractChange } from "../connection/contractChanges";
 import type { JobExit } from "../jobs/jobManager";
 import type { SaveThere } from "../orchestrator/crewUpdates";
+import type { AccountStop } from "../quota/accountStops";
 import type { ServedPool } from "../routing/computerPool";
 import type { PersonalVersion } from "../session/personalSet";
 import type { ModelSession, SessionFactories } from "../session/session";
@@ -659,6 +660,13 @@ export type CrewMachines = {
     account: string,
     model: string,
   ): { since: number; resetsAt: number; limit?: string } | undefined;
+  /**
+   * Why that computer's own settings and reading let an account `accountOf`
+   * keyed take no crew turn, by the rule this Mac's own go by
+   * (`crewAccountStop`), as it last said them; undefined for none, and for
+   * a key of this Mac's own.
+   */
+  stopOf?(account: string, model?: string): AccountStop | undefined;
   /**
    * Whether that computer has said anything of its sign-ins since this Mac
    * started, so a cut-off on the account is known to stand or to be over;

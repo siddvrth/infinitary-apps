@@ -1207,6 +1207,7 @@
   "cardThreadSettingsNote": "Wysłane autorowi jako kontekst. Odpowiedź nigdy nie zatwierdza budowania.",
   "cardThreadSettingsSent": "Ustawienia wysłane z twoją odpowiedzią o {time}",
   "cardThreadWaitModelCredits": "Zapisano, jeszcze nie wysłano: model tego zadania wymaga dodatkowego użycia w twoim planie {provider}, a jest ono wyczerpane. {who} dostanie wiadomość automatycznie, gdy dodatkowe użycie znów będzie dostępne albo plan się zresetuje.",
+  "cardThreadWaitPaused": "Zapisano, jeszcze nie wysłano: twoje konto {provider} jest wstrzymane. {who} dostanie wiadomość automatycznie, gdy zakończysz pauzę w Ustawieniach.",
   "cardThreadWaitReworkAuthor": "Odpowiedź wysłana. {who} nadal aktualizuje tę kartę do nowej wersji – karta wróci do ciebie, gdy to się skończy.",
   "cardThreadWaitReworkChecks": "Odpowiedź wysłana. Kontrole nowej wersji trwają – karta wróci do ciebie, gdy się zakończą.",
   "cardThreadWhoCaptain": "ty",

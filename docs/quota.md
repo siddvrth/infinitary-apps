@@ -506,6 +506,7 @@ The row's menu offers it, and the provider's own limit is the only cap: Infinita
 - **The run-out cards.**
   When the first mate's account runs out and its provider says credits are available while its switch is off, the spent-allowance card (`card-fm-no-headroom`) puts Keep going on credits first, with Recheck allowance beside it (`Flagship.creditsOffer`, the `keep-going-on-credits` host op).
   When a crew decision would wait or drop a level because an account's allowance is spent, the router names those accounts (`RoutePreview.spentAt`), and the home raises one crew card per account (`creditsOffers`, `creditsOfferCard`), never keyed by a reset time, which moves with every Codex reading.
+  The same card comes up when an account's used-up allowance begins to hold crew work ("An account that takes no turn" below).
   The card carries Keep waiting (`declines`, `decline-offer`), which keeps the no in `SettingsStore` (`OfferAnswers`) for that account and computer across restarts and resets while the card would offer the same choices; a new choice (such as a saved reset becoming available) or another account or computer asks again, and the account row keeps the switch and Use a saved reset.
   An unanswered card put aside stays remembered in memory for the current spent episode until the allowance answers again (`answeredOfferAccounts`).
   Turning the switch on takes the account's card down.
@@ -524,6 +525,49 @@ The row's menu offers it, and the provider's own limit is the only cap: Infinita
   4pm" (`clockDay`),
   and the first mate's pause sentence names the date of one more than six days away (`formatResetDate`),
   since a weekday alone names two days.
+
+### An account that takes no turn
+
+A crewmate starts no turn on an account that is paused, or whose allowance is used up while Keep going on credits is off, and a turn already running there stops at its next safe point.
+Without it the provider keeps answering on the person's paid credits, since no request is refused.
+
+- **One rule.**
+  `accountStop` (`src/core/quota/accountStops.ts`) answers with why an account takes no turn:
+  `paused`,
+  or `no_headroom` with its reset,
+  for the whole account or for one model whose own limit is used up while the account's others go on.
+  The first mate's seat reads it (`Flagship.pause`), and crew work reads it through `crewAccountStop`, which an account whose switch is on never meets: only its provider's refusal stops that one.
+  Each cause is a class of its own, so another cause adds its class, its words where a hold is named, and what ends it.
+- **It is read, never saved.**
+  The hold follows the account's switches and its newest reading, so it ends at the reset, when the switch goes on, when the pause ends, or when a reading shows room.
+  A used-up window counts until its own reset even when the reading has gone stale, so a failed read ends nothing, and a window whose reset has passed counts no more.
+  An account tried past its reading (`tryPastSpent`) goes by its provider's answers alone.
+- **The lane and the running turn.**
+  The lane is held as for a typed cut-off (`AccountHolds.heldBy`; `docs/inbox.md`, "A lane on a withheld account").
+  A running turn is asked for its safe stop,
+  as at a cost limit (`stopTurnSafely`,
+  `src/core/orchestrator/accountTurnStops.ts`):
+  its running calls finish and keep their results,
+  and a `turn-resumed` row carries it on once the hold ends.
+  On a computer that runs work the turn is stopped as Interrupt stops it, since this computer cannot ask a session there for a safe stop.
+  A turn the client starts by itself on such an account is stopped the same way, after the request it began with.
+- **When it is read.**
+  Each new reading,
+  each change of the account's switches and each tick run it (`CrewSupervisor.reconcileCutOffs`),
+  so the hold begins as the allowance is crossed,
+  on a reading the client pushes in the middle of a turn too.
+- **What the person sees.**
+  As the hold begins,
+  the run-out card comes up for that account when its provider offers a way on,
+  and one feed line says that its crew work waits (`sayAccountHeld`,
+  `src/core/orchestrator/accountHeldNews.ts`).
+  Keep waiting takes the card down and leaves the hold.
+  A task whose account is used up may move to another Claude account by itself,
+  as after a refusal (`docs/claude-client.md`,
+  "Moving work between Claude accounts");
+  a paused account's tasks wait for the pause to end.
+- **The first mate.**
+  Its running turn finishes its answer, and its next one is held with a card that says why.
 
 ### OpenCode Go's balance
 

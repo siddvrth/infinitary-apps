@@ -72,6 +72,19 @@ describe("the waiting line's words", () => {
     for (const line of [spent, refused]) expect(line).not.toMatch(/retry|try again/i);
   });
 
+  // Outside issue #2612: a paused account travels as `refused` for a side that knows no pause.
+  it("names a paused account as paused, never as a refused sign-in", () => {
+    const hold = {
+      class: "refused",
+      paused: true,
+      provider: "Claude",
+      where: "on Mac mini",
+    } as const;
+    expect(words({ on: "account", hold })).toBe(
+      "Saved, not sent yet: your Claude on Mac mini account is paused. It goes to crewmate 7 on its own once you end the pause in Settings. To go on sooner, ask your first mate to move the work to another model.",
+    );
+  });
+
   it("names the Mac a held account is on, for a task that runs on another Mac", () => {
     const where = "on Mac mini";
     expect(words({ on: "account", hold: { class: "signed_out", provider: "Claude", where } })).toBe(

@@ -1,4 +1,6 @@
 {
+  "feedAccountPausedCrewWaits": "عمل الطاقم على {account} ينتظر ما دام الحساب متوقفًا مؤقتًا.",
+  "feedAccountSpentCrewWaits": "عمل الطاقم على {account} ينتظر تجدّد رصيده.",
   "feedAddListingMoved": "تعذّرت إضافة \"{title}\": النسخة المعروضة في البطاقة لم تعد مُدرجة في المجتمع.",
   "feedAddListingUnread": "تعذّرت إضافة \"{title}\": لم يمكن قراءة قائمة المجتمع. اطلب الإضافة مرة أخرى.",
   "feedAddListingWithdrawn": "تعذّرت إضافة \"{title}\": سُحب العنصر من المجتمع.",
@@ -258,6 +260,7 @@
   "feedMicrophoneStopped": "أوقف Infinitary {program}: حاول استخدام الميكروفون",
   "feedMicrophoneStoppedAny": "أوقف Infinitary برنامجًا: حاول استخدام الميكروفون",
   "feedModelCreditsRanOut": "يحتاج هذا النموذج إلى استخدام إضافي، وقد نفد - يستمر العمل عندما يتوفر الاستخدام الإضافي من جديد أو تتجدد الباقة",
+  "feedModelSpentCrewWaits": "عمل الطاقم على {account} الذي يحتاج إلى {model} ينتظر تجدّد ذلك الرصيد.",
   "feedMoved": "نُقلت إلى نموذج أقوى: تستمر باسم {key}",
   "feedMovedOnTier": "نُقلت إلى نموذج أقوى: {tier}؛ تستمر باسم {key}",
   "feedNoChecksEnded": "المشروع {name} · يطلب فحوصات طلبات السحب من جديد: عمل {check} على {change}.",

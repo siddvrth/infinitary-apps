@@ -113,6 +113,8 @@ function heldWords(hold: AccountHold | undefined, who: string, now: number): str
   // A task on another Mac waits on that Mac's own sign-in, which is where
   // the captain signs in again.
   const there = hold.where ? ` ${hold.where}` : "";
+  if (hold.paused)
+    return `${m.cardThreadWaitPaused({ provider: `${provider}${there}`, who })} ${SOONER}`;
   switch (hold.class) {
     case "no_headroom": {
       if (hold.model) return `${m.cardThreadWaitModelCredits({ provider, who })} ${SOONER}`;

@@ -41,7 +41,7 @@ import { CardService } from "./cardService";
 import { CostLimits } from "./costLimits";
 import { CrewBrief } from "./crewBrief";
 import type { CrewCore } from "./crewCore";
-import { CrewFacts, serveabilityOf } from "./crewFacts";
+import { accountHoldFacts, CrewFacts } from "./crewFacts";
 import { CrewmateCards } from "./crewmateCards";
 import { PURGE_SETTLE_MS, QUIT_SETTLE_MS, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { crewSignInCardId } from "./crewServing";
@@ -916,7 +916,6 @@ export class CrewSupervisor {
       finish: (program, end) => this.crewPrograms.finishProgram(program, end),
       bounded: (program, calls) => this.crewPrograms.programBounded(program, calls),
     });
-    const serveability = serveabilityOf(options);
     this.holdRules = new HoldRules({
       tasks: options.tasks,
       sweep: () => void this.watch.sweepGates(this.now()),
@@ -960,9 +959,8 @@ export class CrewSupervisor {
       withdrawCard: (id, resolution) => this.cards.takeDown(id, resolution),
       answerOwed: (id) => this.cards.answerOwed(id),
       dispatchQueuedTask: (taskId) => this.starts.dispatchQueuedTask(taskId),
-      ...(serveability ? { serveability } : {}),
+      ...accountHoldFacts(options, () => this.turns),
       placedAccount: (deviceId, taskId) => options.machines?.accountOf(deviceId, taskId),
-      ...(options.router ? { spentMove: (taskId: string) => this.turns.spentMove(taskId) } : {}),
       disposed: () => this.disposed,
       outOfReach: (taskId) => this.facts.outOfReach(taskId),
       waitsForUpdate: (taskId) => this.updates.waitsForUpdateThere(taskId),

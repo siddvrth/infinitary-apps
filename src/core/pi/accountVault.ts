@@ -161,7 +161,7 @@ export class AccountVault {
     changed: (id) => this.cutOffChanged(id),
     now: () => this.now(),
   });
-  /** Who hears a cut-off recorded or cleared (`onCutOffChange`). */
+  /** Who hears a cut-off recorded or cleared, or a pause (`onCutOffChange`). */
   private readonly cutOffListeners = new Set<(accountId: string) => void>();
   private readonly loginListeners = new Set<(accountId: string) => void>();
   private readonly readerListeners = new Set<(accountId: string) => void>();
@@ -286,6 +286,7 @@ export class AccountVault {
       connected: status?.connected ?? true,
       pinned: this.registry.pins[account.providerId] === account.id,
       ...(account.keepGoingOnCredits === true ? { keepGoingOnCredits: true } : {}),
+      ...(account.goesByAnswers === true ? { goesByAnswers: true } : {}),
       ...(account.useSavedResets === true ? { useSavedResets: true } : {}),
       ...(account.allowanceReader ? { allowanceReader: account.allowanceReader } : {}),
       ...(this.budget(account.id) ? { budget: this.budget(account.id) } : {}),
@@ -735,8 +736,8 @@ export class AccountVault {
   }
 
   /**
-   * Hear every cut-off recorded or cleared, on any account, once the fact
-   * is saved and after the caller's own work: crew delivery re-reads
+   * Hear every cut-off recorded or cleared, and every pause and its end,
+   * on any account, once the fact is saved and after the caller's own work: crew delivery re-reads
    * serveability at once rather than at the next tick. Returns the
    * unsubscription.
    */
@@ -1289,6 +1290,7 @@ export class AccountVault {
     if (enabled && isCustomApiProvider(account.providerId))
       void this.runtimeFor(accountId).catch(() => undefined);
     this.saveRegistry();
+    this.cutOffChanged(accountId);
   }
 
   /**

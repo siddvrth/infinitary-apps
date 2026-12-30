@@ -44,6 +44,7 @@ import { captainWords } from "../policy/actionGateService";
 import { taskPolicy } from "../policy/computerPolicies";
 import type { ProgramQuestions } from "../program/programQuestions";
 import { timeZoneFact } from "../prompts/timeZone";
+import { crewAccountStop } from "../quota/accountStops";
 import type { HomeQuota } from "../quota/homeQuota";
 import type { QuotaService } from "../quota/quotaService";
 import type { RecordReader } from "../recordReads/recordReader";
@@ -78,6 +79,7 @@ import { resolveCommitName, sessionCommitName } from "../workspace/commitName";
 import type { ProjectContributions } from "../workspace/projectContributions";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import type { WorkspaceService } from "../workspace/workspaceService";
+import { sayAccountHeld } from "./accountHeldNews";
 import type { CardDrafts, EndedDrafts } from "./cardDrafts";
 import type { ChangeDelivery } from "./changeDelivery";
 import { CrewSupervisor } from "./crewSupervisor";
@@ -188,7 +190,10 @@ export function startHomeCrew({
   later,
   theirStories,
   boardTasks,
+  onSpentAt,
 }: {
+  /** An account's spent allowance holds crew work: its run-out card (`startHomeCredits`). */
+  onSpentAt: (piProviders: string[], deviceId?: string, accountId?: string) => void;
   /** The board's rows as its panels read them, waiting for a board not built yet. */
   boardTasks: () => Promise<readonly BatchHoldRow[]>;
   theirStories: NonNullable<CrewSupervisorOptions["theirStories"]>;
@@ -533,6 +538,8 @@ export function startHomeCrew({
     serveability: {
       cutOff: (accountId) => vault.cutOff(accountId),
       modelHeld: (accountId, model) => vault.modelHolds.held(accountId, model),
+      stop: (accountId, model) =>
+        crewAccountStop(vault.get(accountId), quota.latest(), ticker.now(), model),
       providerName: (accountId) => {
         const providerId = vault.get(accountId)?.providerId;
         return (providerId && catalogEntry(providerId)?.name) || providerId || "the provider";
@@ -540,6 +547,11 @@ export function startHomeCrew({
       // An account a computer that runs work holds is named by its key there.
       movesByItself: (taskId, accountId) => runOutTarget(taskId, accountId) !== undefined,
     },
+    accountHeld: sayAccountHeld({
+      accountsOf: (deviceId) => later.port().at(deviceId).signIns.now()?.accounts,
+      onSpentAt,
+      say: (fact) => broadcastEvent({ type: "firstmate_note", ...saidLine(fact) }),
+    }),
     costLimits: {
       store: costLimitStore,
       appLimit: () => settings.getTaskCostLimit(),

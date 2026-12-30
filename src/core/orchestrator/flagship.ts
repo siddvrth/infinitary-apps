@@ -19,11 +19,12 @@ import {
   type QuotaSnapshotView,
   savedResetsNow,
 } from "@shared/quota";
-import { allowanceSpent, boundsNothing } from "@shared/quotaSignals";
+import { boundsNothing } from "@shared/quotaSignals";
 import { usedOn } from "../../shared/accountUseOn";
 import { CUT_OFF_REFUSED, CUT_OFF_SIGNED_OUT } from "../accounts/credentialHealth";
 import { claudeModelName } from "../claude/claudeModels";
 import type { ModelRuntime } from "../pi/types";
+import { accountStop } from "../quota/accountStops";
 import { effectiveFromProvider, heldReadingNote, limitingResetOf } from "../quota/catalog";
 import { SessionBinder } from "../session/binding";
 import type { AccountDecisionInput } from "../storage/decisionStore";
@@ -366,7 +367,19 @@ export class Flagship {
   pause(accountId: string): SeatPause | undefined {
     const vault = this.options.vault;
     const account = vault.get(accountId);
-    if (!account?.enabled) return { class: "unavailable" };
+    // An account that keeps going on credits answers past a spent
+    // allowance (its row says so), and so does one the captain tried past
+    // its reading; only the provider's own refusal (the cut-off below)
+    // stops either.
+    const stop = accountStop(
+      {
+        enabled: account?.enabled === true,
+        goesByAnswers: vault.goesByAnswers?.(accountId) === true,
+        row: this.snapshotRow(accountId),
+      },
+      Date.now(),
+    );
+    if (!account || stop?.class === "paused") return { class: "unavailable" };
     if (
       isOneActiveProvider(account.providerId) &&
       vault.pinnedAccount?.(account.providerId) !== accountId
@@ -397,12 +410,7 @@ export class Flagship {
         ? vault.modelHolds?.held(accountId, model.id)
         : undefined;
     if (model && held) return { class: "no_headroom", resetsAt: held.resetsAt, model: model.id };
-    // An account that keeps going on credits answers past a spent
-    // allowance, and so does one the captain tried past its reading; only
-    // the provider's own refusal (the cut-off above) stops either.
-    if (vault.goesByAnswers?.(accountId)) return undefined;
-    const effective = effectiveFromProvider(this.snapshotRow(accountId), Date.now());
-    return allowanceSpent(effective) ? { class: "no_headroom" } : undefined;
+    return stop ? { class: "no_headroom" } : undefined;
   }
 
   /** Whether a credits-only model's spent allowance holds `model` on the account. */

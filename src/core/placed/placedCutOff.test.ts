@@ -4,6 +4,7 @@ import type { Card } from "@shared/cards";
 import type { FmEvent } from "@shared/events";
 import { placementUseOnWait } from "@shared/placement";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
+import type { QuotaSnapshotView } from "@shared/quota";
 import { devicePlace } from "@shared/signIns";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { computerSelectors, homeAttachment } from "../../../tests/helpers/accountSelectors";
@@ -577,10 +578,12 @@ async function world(options: { api?: boolean } = {}) {
         },
       }) as typeof computerVault)
     : computerVault;
+  /** The Mac mini's own reading of its Claude allowance, once it has one. */
+  let allowanceThere: QuotaSnapshotView | null = null;
   const computerAccounts: ComputerAccounts = {
     vault: signInVault,
     providers: () => [],
-    allowance: () => null,
+    allowance: () => allowanceThere,
     readAllowance: async () => null,
     setKeepGoingOnCredits: () => {},
     noteCutOff,
@@ -740,6 +743,9 @@ async function world(options: { api?: boolean } = {}) {
         release();
         late = undefined;
       };
+    },
+    readsAllowanceThere: (snapshot: QuotaSnapshotView) => {
+      allowanceThere = snapshot;
     },
     signInThere: async () => {
       credential.signInAgain();
@@ -1013,6 +1019,73 @@ describe("a task on another Mac while that Mac holds its model for usage credits
     expect(at.claude.turns).toHaveLength(1);
     await at.ticks(6 * MINUTE);
     expect(home.supervisor.facts.laneHold("t1")).toBeUndefined();
+    await expect.poll(() => at.claude.turns.length).toBe(2);
+    expect(at.claude.turns[1]?.text).toContain("Also the header.");
+  });
+});
+
+// Outside issues #2612 and #2372: the account's own switches and reading on that Mac hold
+// the task there, though its Claude refused nothing (docs/quota.md, "An account that takes no turn").
+describe("a task on another Mac while that Mac's account takes no turn", () => {
+  it("waits while the account is paused there, and takes its kept steer once the pause ends", async () => {
+    const at = await world();
+    const { home } = at;
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+    at.computerVault.setEnabled(at.computerAccount, false);
+    await expect
+      .poll(() => postureOf(at, "t1").hold)
+      .toEqual({ class: "refused", paused: true, provider: "Claude", where: "on Mac mini" });
+    expect(await home.supervisor.steer.steerCrewmate("t1", "Also the header.", "captain")).toBe(
+      "recorded-held",
+    );
+    await at.ticks(5 * MINUTE);
+    expect(at.claude.turns).toHaveLength(1);
+
+    at.computerVault.setEnabled(at.computerAccount, true);
+    await expect.poll(() => at.claude.turns.length).toBe(2);
+    expect(at.claude.turns[1]?.text).toContain("Also the header.");
+  });
+
+  it("waits while the allowance reads used up there with its switch off, and goes on once the switch is on", async () => {
+    const at = await world();
+    const { home } = at;
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+    const resetsAtMs = at.clock.now() + 60 * MINUTE;
+    at.readsAllowanceThere({
+      generatedAt: new Date(at.clock.now()).toISOString(),
+      fetchedAt: at.clock.now(),
+      providers: [
+        {
+          provider: "claude",
+          label: "Claude",
+          accountId: at.computerAccount,
+          status: "ok",
+          stale: false,
+          windows: [{ id: "five_hour", label: "session", percentRemaining: 0, resetsAtMs }],
+          credits: { state: "available", usedPercent: 12 },
+        },
+      ],
+    } as QuotaSnapshotView);
+    at.computerVault.setKeepGoingOnCredits(at.computerAccount, true);
+    await at.tick(MINUTE);
+    expect(home.supervisor.facts.laneHold("t1")).toBeUndefined();
+
+    at.computerVault.setKeepGoingOnCredits(at.computerAccount, false);
+    await expect
+      .poll(() => postureOf(at, "t1").hold)
+      .toEqual({
+        class: "no_headroom",
+        provider: "Claude",
+        resetsAt: resetsAtMs,
+        where: "on Mac mini",
+      });
+    expect(await home.supervisor.steer.steerCrewmate("t1", "Also the header.", "captain")).toBe(
+      "recorded-held",
+    );
+    await at.ticks(5 * MINUTE);
+    expect(at.claude.turns).toHaveLength(1);
+
+    at.computerVault.setKeepGoingOnCredits(at.computerAccount, true);
     await expect.poll(() => at.claude.turns.length).toBe(2);
     expect(at.claude.turns[1]?.text).toContain("Also the header.");
   });

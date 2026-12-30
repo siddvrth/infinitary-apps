@@ -547,8 +547,10 @@ export class CrewWatch {
       const cut = this.core.options.inbox.allFor(recipient).some(
         (row) =>
           row.cuts > 0 ||
-          // A provider's carry-on row waits on the provider, not on the restart.
-          (row.facts?.kind === "turn-resumed" && row.facts.stopped !== "provider"),
+          // A provider's or an account's carry-on row waits on that, not on the restart.
+          (row.facts?.kind === "turn-resumed" &&
+            row.facts.stopped !== "provider" &&
+            row.facts.stopped !== "account"),
       );
       if (cut || record.activity === "running") {
         carrying.push(record);

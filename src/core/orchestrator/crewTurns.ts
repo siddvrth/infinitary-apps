@@ -29,6 +29,7 @@ import { installSaid } from "../workspace/installText";
 import { syncTaskClone } from "../workspace/taskClone";
 import type { DependencyInstall } from "../workspace/workspaceService";
 import { AccountRefusals } from "./accountRefusals";
+import { AccountTurnStops } from "./accountTurnStops";
 import { takeAppReport } from "./appTakenReports";
 import { computerOfTask, openTasksOn, tellConnectionBack } from "./crewConnection";
 import type { CrewCore } from "./crewCore";
@@ -114,12 +115,19 @@ export class CrewTurns {
   private readonly renewals: CrewRenewals;
   private readonly serving: CrewServing;
   private readonly lane: CrewLane;
+  /** The running turns on an account that takes none (docs/quota.md, "An account that takes no turn"). */
+  readonly accountStops: AccountTurnStops;
 
   constructor(private readonly core: CrewCore) {
     this.sorting = new ReportSorting(core);
     this.renewals = new CrewRenewals(core);
     this.serving = new CrewServing(core);
     this.lane = new CrewLane(core, this.renewals);
+    this.accountStops = new AccountTurnStops({
+      inbox: core.options.inbox,
+      runtimes: () => core.tasks.values(),
+      stopped: (taskId) => core.facts.accountStopped(taskId),
+    });
   }
 
   /**
@@ -780,6 +788,8 @@ export class CrewTurns {
     this.beginTurn(task, inboxIds, true);
     // Its computer is being updated: the turn it began there stops too.
     this.core.updates.turnBegan(task);
+    // So does one its client began by itself on an account that takes none.
+    this.accountStops.checkTurn(task);
   }
 
   /**
@@ -1492,9 +1502,9 @@ export class CrewTurns {
         type: "firstmate_note",
         text: `Task ${task.title} interrupted: it can still be told what to do`,
       });
-    } else if (paused?.cost && !report) {
-      // Its cost limit stopped it: the hold's card already asks the
-      // captain, and the lane carries it on once they answer.
+    } else if (paused?.held && !report) {
+      // Its cost limit or its account stopped it: that hold's card, wake
+      // and feed line already say so, and the lane carries it on once it ends.
     } else if (paused?.notOpen && !report) {
       // Its conversation did not open there again, or its computer waits for
       // its person's yes: the let-go, the wait for a model or the task's

@@ -5,6 +5,7 @@ import { catalogEntry } from "@shared/providers";
 import type { ComputerSignIns, signInPlace } from "@shared/signIns";
 import type { AccountSelectors } from "../computers/accountChoice";
 import { choiceThere, choiceWhateverUseOn, heldBySignIn } from "../computers/accountChoice";
+import { type AccountStop, crewAccountStop } from "../quota/accountStops";
 import type { QuotaCatalogModel } from "../quota/auth";
 import {
   actualComputerPool,
@@ -68,6 +69,7 @@ export class PlacedAccounts
       | "servingAccount"
       | "cutOffOf"
       | "modelHeldOf"
+      | "stopOf"
       | "knows"
       | "accountPlace"
       | "signInWait"
@@ -175,6 +177,12 @@ export class PlacedAccounts
           ...(hold.limit !== undefined ? { limit: hold.limit } : {}),
         }
       : undefined;
+  }
+
+  stopOf(account: string, model?: string): AccountStop | undefined {
+    const row = this.accountRow(account);
+    const allowance = this.options.saidSignIns?.(parseAccountKey(account)?.deviceId ?? "")?.quota;
+    return crewAccountStop(row, allowance, this.options.now(), model);
   }
 
   knows(account: string): boolean {
