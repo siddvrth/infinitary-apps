@@ -56,6 +56,8 @@ export type FirstmateTurn = {
    * an idle runTurn so closing prose can land in that card's thread.
    */
   aboutCardId?: string;
+  /** The one card that asks the captain to confirm every rule this turn cites, named when the first is saved. */
+  directionsCard?: string;
   /** The tools the running turn called, for the digest. */
   tools: string[];
   cutOff?: CutOff;
@@ -88,6 +90,7 @@ export function beginTurn(turn: FirstmateTurn): void {
     pendingReads: [],
     sourcesRead: [],
     toldChoices: [],
+    directionsCard: undefined,
     tools: [],
     cutOff: undefined,
     refusal: undefined,
