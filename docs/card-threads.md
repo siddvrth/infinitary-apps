@@ -1066,6 +1066,26 @@ Each note on a card's part also names its place in words, so a reader can tell w
 The host reads that place when the note is sent, from the card's body as the captain saw it and as the card's frame draws it (`cardBodyMarkup` over `cardBodyHtml`, whose part text the frame counts a note's characters in), with the app's own words in English or in the app's language, whichever holds the quoted words, and saves it on the note as `where` (`src/shared/cardNoteWhere.ts`), replacing any a view sent.
 A line longer than `NOTE_WHERE_PHRASE_MAX` characters is cut around the picked words, and every other phrase at its end.
 When the note's part is not in that body, or its characters no longer hold the note's words, the line says the place was not found and why, and names nothing else.
+On a card whose own script draws, such as a playable preview, the saved body never holds what the script drew.
+There the frame sends what it showed around a pick at that moment (`drawnAround`,
+`src/shared/plugins/frameDrawnScript.ts`) as the note's `drawn`:
+the line or caption,
+the control the words are on,
+the named picture or control beside them,
+the question and heading over them,
+the preview's own name and what its controls are set to,
+up to `NOTE_SETTINGS_MAX` of them.
+When the saved body does not hold the pick,
+the host names those in the line after `as the card's own script drew it`,
+as `beside the picture "The banner in the store now", under heading "The new listing", in the part "Playable preview of the store listing", with "SHOW: Proposed", "DEVICE: Phone" chosen`,
+saves them on `where` and drops `drawn`.
+The page's own script could write any of those words, so each is bounded again, and none ever names a run card's row or stands for a place the saved body holds.
+A window or phone app from before this sends none,
+and the line then says the card's own script draws the page,
+so its saved text does not hold the pick there,
+with the name of the part it sits in and the heading above it where the body has them.
+A place in a picture is found by the picture's own words, and one the script drew is named the same way (`landsOnPicture`, `cardNoteWhere.ts`).
+A whole part is found by the text its frame quotes, which reads a style's or script's code inside it too.
 The first mate is told to give a note only to the task or item that place names, to ask in the card's thread when the place leaves it open, and to read where a note was written before telling a task to drop it, then search the tasks for the note's words and take it out of every task that place does not name (`HANDOFF`, `src/core/prompts/cardContract.ts`); `scripts/evals/notePlace.ts` checks it on a live turn (`docs/account-evaluation.md`, "Note place evaluation").
 The captain's reply receipt uses readable note labels and comments, not the model's positional detail or escaped text.
 The saved receipt stays readable after reload and Ask again, while the original detailed text remains the model's input.
@@ -1117,5 +1137,12 @@ A draft's notes are never folded: a desktop view that keeps card drafts and does
 
 `cardNoteMarks.test.ts` holds a mark's geometry as a pointer or the keys make it, and where each number is drawn.
 `tests/cardNotes.test.ts` holds the place's bounds, the numbering and the author's lines, `src/core/orchestrator/cardNoteWhere.test.ts` a note's place in words on a run card and a plain card, and `cardCompatibility.test.ts` the fold for a view that reads no place.
+`src/core/orchestrator/cardNoteDrawn.test.ts` holds what the host makes of a pick the card's own script drew,
+whatever its page reports,
+and `tests/browser/card-preview-note.test.tsx` and `tests/browser/phone-card-preview-note.test.ts` read the author's line for picks on a preview:
+a caption and a marked picture its script drew,
+in the window,
+and that caption and the whole preview,
+in the phones' card page.
 `tests/browser/card-picture-marks.test.tsx` marks a drawing by keys in the real viewer, marks over the note being written, opens the viewer from the queued note, reads the note of a replaced picture, and reads the pictures a reply carries: one per marked picture, at its own size, with its marks drawn in.
 A journey in `tests/e2e/card-annotations.spec.ts` marks a card's picture by pointer and its drawing by keys, and reads the crewmate's side: each numbered place and one picture per marked picture.

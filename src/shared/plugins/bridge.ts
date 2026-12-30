@@ -8,6 +8,7 @@ import {
   cardAnswerSchema,
   cardQuestionsGapSchema,
 } from "../cardAnswers";
+import { noteDrawnSchema } from "../cardNotes";
 import type { CardSectionKind } from "../cardSectionName";
 import type { CardWidth } from "../cardWidth";
 import type { MoveKey } from "../keyboard";
@@ -303,6 +304,8 @@ export const framePictureSchema = z.object({
    * nearest heading before it (INF-7148). Absent when the card names neither.
    */
   where: z.string().min(1).max(FRAME_PICTURE_WHERE_MAX).optional(),
+  /** What is around it as it stands now, on a card whose own script draws (`noteDrawnSchema`). */
+  drawn: noteDrawnSchema.optional().catch(undefined),
 });
 export type FramePicture = z.infer<typeof framePictureSchema>;
 
@@ -421,6 +424,11 @@ export const frameAnnotationTargetSchema = z.object({
     })
     .refine((s) => s.endPart !== undefined || s.end > s.start)
     .optional(),
+  /**
+   * What is around the pick as it stands now, on a card whose own script draws. One past its bounds
+   * is left out, so a page never costs the captain the note.
+   */
+  drawn: noteDrawnSchema.optional().catch(undefined),
 });
 export type FrameAnnotationTarget = z.infer<typeof frameAnnotationTargetSchema>;
 

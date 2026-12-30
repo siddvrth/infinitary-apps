@@ -311,9 +311,12 @@ export class CardFrame {
       case "image":
         this.options.events.picture(message.index, message.pictures);
         break;
-      case "annotate":
-        this.options.events.annotate(message.target, message.focus, message.box);
+      case "annotate": {
+        // A shared note keeps only the words picked: what stood around them is never sealed into it.
+        const { drawn: _drawn, ...target } = message.target;
+        this.options.events.annotate(target, message.focus, message.box);
         break;
+      }
       case "pointer-down":
       case "selection-cleared":
         this.options.events.pressed();
