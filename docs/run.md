@@ -716,7 +716,7 @@ Every installed app starts one beside `<app> run` and beside `<app> work run`, o
   the second thread ticking before the silence,
   and three wakes that changed nothing.
   A look that comes late, as after the computer slept, starts the 5 minutes again.
-  So does a wait that falls due inside a paused program, so on a Mac a restart can take about 10 minutes.
+  So does a wait that ends inside a paused program on a Mac, once for each of its threads: the last mostly ends about a minute into the pause, so a restart takes about 6 minutes, and longer when one ends later.
   The guard writes the restart down first, makes sure something will start the server again, notes the end in its own log, looks once more, and then ends the process itself.
   It neither wakes the server again nor asks it to stop first:
   another wake could bring it back just as it is ended,
