@@ -98,11 +98,8 @@ export type NoteDrawn = z.infer<typeof noteDrawnSchema>;
 export const noteWhereSchema = z.discriminatedUnion("found", [
   z.object({
     found: z.literal(true),
-    line: wherePhrase.optional(),
-    question: wherePhrase.optional(),
-    heading: wherePhrase.optional(),
-    row: z.object({ task: wherePhrase, title: wherePhrase, card: wherePhrase }).optional(),
     ...noteDrawnSchema.shape,
+    row: z.object({ task: wherePhrase, title: wherePhrase, card: wherePhrase }).optional(),
     drawn: z.literal(true).optional(),
   }),
   z.object({

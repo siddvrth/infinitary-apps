@@ -238,7 +238,8 @@ describe("formal verification: a page's report of a pick", () => {
       seen[sent.drawn ? "drawn" : "empty"]++;
       expect(where, name).toMatchObject({ drawn: true, found: sent.drawn !== undefined });
       expect(where, name).not.toHaveProperty("row");
-      const { settings = [], ...told } = where as Record<string, string> & { settings?: string[] };
+      const told = { ...where } as NoteDrawn;
+      const { settings = [] } = told;
       expect(settings.length, name).toBeLessThanOrEqual(NOTE_SETTINGS_MAX);
       const reported = report.settings as unknown[];
       for (const [words, from] of [
