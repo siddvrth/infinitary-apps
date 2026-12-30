@@ -112,7 +112,7 @@ export class SilenceGuard {
 
   private async look(): Promise<void> {
     if (this.ending || this.stopped) return;
-    const { server, record, folder, startsAgain, clock, now, log } = this.ports;
+    const { server, folder, startsAgain, clock, log } = this.ports;
     const beats = this.beats;
     const [reading, folderTakes] = await Promise.all([server.read(), folder()]);
     // It answered while it was looked at, and its beat set the next look.
@@ -135,9 +135,7 @@ export class SilenceGuard {
       held: reading ? reading.held : null,
       folder: folderTakes,
       mayEnd:
-        startsAgain !== null &&
-        this.beatsWithoutTick <= TICK_SLACK_BEATS &&
-        record.mayRestart(now()),
+        startsAgain !== null && this.beatsWithoutTick <= TICK_SLACK_BEATS,
     };
     const next = nextSilence(silence, check, this.times);
     this.silence = next.state;

@@ -56,7 +56,7 @@ async function begin(order: GuardOrder): Promise<SilenceGuard | undefined> {
       startsAgain:
         order.startsAgain?.by === "asked"
           ? startsByTask(order.pid, order.startsAgain.schtasks, order.startsAgain.label)
-          : order.startsAgain && STARTS_ITSELF,
+          : STARTS_ITSELF,
       tell: (events) => send({ type: "untold", events: [...events] }),
       done: () => void logged.then(() => process.exit(0)),
       clock: () => performance.now(),
