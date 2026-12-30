@@ -130,7 +130,7 @@ export function nextSilence(
     state.sinceWakeMs !== null &&
     state.sinceWakeMs >= times.every
   )
-    return { state, act: "end" };
+    return { state, act: "nothing" };
   if (silentMs >= times.wakeAfter && state.stillMs >= times.stillBeforeWake && lastWakeAnswered)
     return {
       state: {
