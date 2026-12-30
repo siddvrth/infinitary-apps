@@ -307,6 +307,7 @@ O convite dele não pede nenhum ajuste de moderação, cargos, canais ou servido
 
 Seu imediato e sua tripulação alcançam estas ações do Discord: listar os servidores e os canais que o bot vê, ler mensagens, uma mensagem pelo link dela, threads, fixados e um membro, pesquisar as mensagens de um servidor e salvar um anexo como arquivo, que leem; publicar uma mensagem, uma resposta ou uma mensagem nas suas próprias mensagens diretas e iniciar uma thread, que enviam; e adicionar uma reação, editar a própria mensagem do bot e excluí-la, que alteram.
 **Permitir nesta tarefa** e **Sempre permitir aqui** em uma publicação cobrem aquele único canal, então publicar em outro canal ainda pergunta a você.
+O cartão e as configurações dizem o nome daquele canal e do servidor dele e, no caso de uma thread, o do canal em que ela está; quando o Discord não informa o nome, eles mostram o ID do canal.
 Quando sua tripulação escreve em uma publicação de um fórum, o cartão pode perguntar pelo fórum inteiro: ele diz o nome do fórum, e o seu sim passa a cobrir todas as publicações daquele fórum e nada fora dele.
 Excluir uma mensagem pergunta a você toda vez.
 Uma publicação só menciona os membros que nomeia, e nunca @everyone, @here ou um cargo.

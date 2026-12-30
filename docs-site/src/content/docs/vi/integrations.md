@@ -307,6 +307,7 @@ Lời mời của bot không xin quyền kiểm duyệt, vai trò, cài đặt k
 
 Thuyền phó và thủy thủ đoàn của bạn dùng được các thao tác Discord sau: liệt kê các máy chủ và các kênh mà bot thấy, đọc tin nhắn, một tin nhắn theo liên kết của nó, chủ đề, tin ghim và một thành viên, tìm kiếm tin nhắn của một máy chủ, và lưu một tệp đính kèm thành tệp là đọc; đăng một tin nhắn, một câu trả lời hoặc một tin nhắn trong tin nhắn trực tiếp của chính bạn, và bắt đầu một chủ đề là gửi; còn thêm một biểu cảm, chỉnh sửa tin nhắn của chính bot và xóa nó là thay đổi.
 **Cho phép trong tác vụ này** và **Luôn cho phép tại đây** cho một bài đăng chỉ áp dụng cho đúng kênh đó, nên đăng trong kênh khác vẫn hỏi bạn.
+Thẻ và phần cài đặt nêu tên kênh đó và máy chủ của nó, với chủ đề thì nêu cả kênh chứa chủ đề đó; khi Discord không cho biết tên, chúng hiển thị ID của kênh.
 Khi thủy thủ đoàn viết trong một bài đăng của diễn đàn, thẻ có thể hỏi cho cả diễn đàn: thẻ nêu tên diễn đàn, và sự đồng ý của bạn khi đó áp dụng cho mọi bài đăng trong diễn đàn đó và không gì bên ngoài.
 Xóa một tin nhắn lần nào cũng hỏi bạn.
 Một bài đăng chỉ nhắc tới những thành viên mà nó nêu tên, và không bao giờ nhắc @everyone, @here hay một vai trò.

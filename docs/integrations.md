@@ -894,6 +894,14 @@ which gives the words of a scope only the place itself can name;
 the scope's key,
 which alone decides what a yes covers,
 never comes from it.
+Any other send's card, and the start of a thread's, names its channel the same way, with its ID and its server,
+and a thread with the channel holding it (`channelNamed`).
+Those names are only for reading, so a failed read refuses nothing:
+a channel Discord gives no name for shows its ID alone, as `messages in the Discord channel <id>`,
+and a server or holding channel it gives no name for shows its ID in the name's place.
+Settings lists the words the card had, and as it lists them it asks Discord again for each kept yes that still shows a channel's ID alone (`KeptPlaceNames`, the binding's optional `keptScopeWords`),
+one kept before channels were named included, changing its words and never its key.
+A kept yes keeps the names it was given when a channel is renamed later.
 Every post sends `allowed_mentions` with `parse: []`, so it pings only the members its `ping` names, and never @everyone, @here or a role, and a reply never pings its author.
 Answers are fenced as `discord-data`; Discord's Developer Policy sets no number of days, so they are kept for no days as Slack's are, with no sweep.
 A 429 holds that route on that row for Discord's `retry_after`, or a minute, and a global 429 the whole row; a call in the hold fails without reaching Discord.

@@ -307,6 +307,7 @@ Son invitation ne demande aucun réglage de modération, de rôles, de salons ou
 
 Votre second et votre équipage atteignent ces actions de Discord : lister les serveurs et les salons que le bot voit, lire des messages, un message par son lien, des fils, des épingles et un membre, chercher dans les messages d’un serveur, et enregistrer une pièce jointe comme fichier, qui lisent ; publier un message, une réponse ou un message dans vos propres messages privés, et ouvrir un fil, qui envoient ; et ajouter une réaction, modifier un message du bot lui-même et le supprimer, qui modifient.
 **Autoriser pour cette tâche** et **Toujours autoriser ici** sur une publication couvrent ce seul salon : publier dans un autre salon vous demande encore.
+La carte et les réglages nomment ce salon et son serveur et, pour un fil, le salon où il se trouve ; quand Discord ne donne pas le nom, ils affichent l’ID du salon.
 Quand votre équipage écrit dans une publication de forum, la carte peut demander pour le forum entier : elle nomme le forum, et votre oui couvre alors toutes les publications de ce forum et rien en dehors.
 Supprimer un message vous demande à chaque fois.
 Une publication ne notifie que les membres qu’elle nomme, et jamais @everyone, @here ou un rôle.

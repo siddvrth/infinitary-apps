@@ -307,6 +307,7 @@ Its invite asks for no moderation, role, channel or server settings, so your fir
 
 Your first mate and crew reach these Discord actions: listing the servers and the channels the bot can see, reading messages, a message by its link, threads, pins and a member, searching a server's messages, and saving an attachment as a file, which read; posting a message, a reply or a message in your own direct messages, and starting a thread, which send; and adding a reaction, editing the bot's own message and deleting it, which change.
 **Allow for this task** and **Always allow here** on a post cover that one channel, so posting in another channel still asks you.
+The card and Settings name that channel and its server, and for a thread the channel it is in; when Discord does not give the name, they show the channel's ID.
 When your crew writes in a post of a forum, the card can ask for the whole forum instead: it names the forum, and your yes then covers every post in that forum and nothing outside it.
 Deleting a message asks you every time.
 A post pings only the members it names, and never @everyone, @here or a role.

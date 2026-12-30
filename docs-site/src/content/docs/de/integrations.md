@@ -307,6 +307,7 @@ Seine Einladung verlangt keine Einstellungen für Moderation, Rollen, Kanäle od
 
 Dein erster Offizier und deine Crew erreichen diese Aktionen von Discord: zum Lesen die Server und die Kanäle auflisten, die der Bot sehen kann, Nachrichten lesen, eine Nachricht über ihren Link, Threads, angeheftete Nachrichten und ein Mitglied, die Nachrichten eines Servers durchsuchen und einen Anhang als Datei speichern; zum Senden eine Nachricht, eine Antwort oder eine Nachricht in deinen eigenen Direktnachrichten posten und einen Thread starten; und zum Ändern eine Reaktion hinzufügen, die eigene Nachricht des Bots bearbeiten und sie löschen.
 **Für diese Aufgabe erlauben** und **Hier immer erlauben** für einen Post gelten für diesen einen Kanal, Posten in einem anderen Kanal fragt dich also wieder.
+Die Karte und die Einstellungen nennen diesen Kanal und seinen Server, bei einem Thread auch den Kanal, in dem er liegt; gibt Discord den Namen nicht an, zeigen sie die ID des Kanals.
 Wenn deine Crew in einem Forumbeitrag postet, kann die Karte stattdessen nach dem ganzen Forum fragen: Sie nennt das Forum, und dein Ja gilt dann für alle Beiträge dieses Forums und für nichts außerhalb.
 Das Löschen einer Nachricht fragt dich jedes Mal.
 Ein Post pingt nur die Mitglieder, die er nennt, und nie @everyone, @here oder eine Rolle.
