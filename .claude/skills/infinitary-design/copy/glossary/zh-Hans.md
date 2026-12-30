@@ -88,6 +88,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | crew sections (a runbook's) | 船员章节 | What a runbook tells its crewmates. |
 | Crew use (a secret's label for Always allowed or Asks you) | 船员使用 | |
 | crewmate | 船员 | One helper of the first mate. |
+| critic (the model a Critique press asks) | 评审者 | On its plan card's Critique block. |
 | critique (a plan's) | 评审 |  |
 | custom API (a connection the person adds) | 自定义 API | The Accounts form and its chip; a saved one is a 连接 (connection), and Disconnect is 断开连接. |
 | decision (a card kind) | 决定 | |

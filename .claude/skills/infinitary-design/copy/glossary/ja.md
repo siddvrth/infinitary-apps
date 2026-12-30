@@ -87,6 +87,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Crew actions | 乗組員の操作 | Settings → General's setting |
 | Crew use (a secret's label for Always allowed or Asks you) | 乗組員による使用 | |
 | crewmate | 乗組員 | Same word as crew; 担当の乗組員 when it means the crewmate assigned to a task. |
+| critic (the model a Critique press asks) | 批評役 | On its plan card's Critique block. |
 | custom API (a connection the person adds) | カスタム API | A saved one is a 接続, and Disconnect is 接続を解除. |
 | decision (card kind) | 判断 | Short label for a card with choices. |
 | Decision cards (a project's setting) / Ask me / Recommend defaults / Decide automatically | 判断カード / 毎回たずねる / 既定をおすすめ / 自動で決める | 毎回たずねる reads as a standing setting, where 私に聞く would read as a one-off request. |

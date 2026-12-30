@@ -87,6 +87,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | crew section (a runbook's guidance for crewmates) | sección de la tripulación | Feminine. |
 | Crew use (a secret's label for Always allowed or Asks you) | Uso por la tripulación | |
 | crewmate | tripulante | Masculine by default ("el tripulante", "los tripulantes"). |
+| critic (the model a Critique press asks) | crítico | On its plan card's Critique block. |
 | critique (a plan's) | crítica |  |
 | custom API | API personalizada | Feminine: "una API personalizada"; a connection the person adds to a server of their own. |
 | Decision cards (a project's setting) / Ask me / Recommend defaults / Decide automatically | Tarjetas de decisión / Preguntarme / Recomendar por defecto / Decidir automáticamente | |

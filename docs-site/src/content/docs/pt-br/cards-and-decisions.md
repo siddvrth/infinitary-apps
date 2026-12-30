@@ -348,7 +348,9 @@ Aperte para que um revisor independente leia o plano antes de você aprovar: ele
 Nada é aprovado nem fechado.
 O cartão sai da sua pilha na hora e o próximo aparece; a conversa dele e o feed dizem que a crítica começou, e a linha do planejador diz qual modelo está lendo o plano.
 O cartão volta quando a crítica chega e o planejador já respondeu a ela, ou na hora se a crítica não pôde rodar; mesmo assim você pode abri-lo antes pela linha ou pelo registro da tarefa, pela busca de comandos, por um telefone, numa chamada ou pedindo ao imediato, e aprovar.
-Uma linha de crítica no fim do cartão, logo acima dos botões, diz como está a crítica: conta os apontamentos por gravidade, e o planejador revisa o mesmo cartão: muda o plano onde concorda, pergunta a você onde só sua escolha decide e recolhe os apontamentos no cartão.
+O planejador revisa o mesmo cartão: muda o plano onde concorda, pergunta a você onde só sua escolha decide e recolhe no cartão o que fez com cada apontamento.
+O cartão então abre com o que a crítica encontrou: quantos problemas são graves e quantos são a considerar, cada um em uma frase, e se o plano foi revisado desde então.
+O que o revisor faria no lugar fica recolhido abaixo, e tudo continua em cada versão seguinte do cartão até você pressionar Criticar de novo.
 Depois que o plano muda, o botão passa a ser **Criticar de novo**.
 Decidir automaticamente e deslizar nunca apertam esse botão.
 

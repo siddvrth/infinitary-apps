@@ -84,6 +84,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | Crew actions | 선원들의 동작 | Settings → General's setting |
 | Crew use (a secret's label for Always allowed or Asks you) | 선원들의 사용 | |
 | crewmate | 선원 | One helper; "Crewmate" as a tab label is 선원 |
+| critic (the model a Critique press asks) | 비평자 | On its plan card's Critique block. |
 | critique (a plan's) | 비평 |  |
 | custom API | 사용자 지정 API | A connection to a model server the person adds themselves; macOS Korean says 사용자 지정 |
 | Decision / Note / Attention | 결정 / 알림 / 주의 | Card kinds |

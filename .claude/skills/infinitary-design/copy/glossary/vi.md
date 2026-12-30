@@ -92,6 +92,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | Crew use (a secret's label for Always allowed or Asks you) | Quyền dùng của thủy thủ đoàn | |
 | crew's browser (a task's own browser) | trình duyệt của thủy thủ đoàn | |
 | crewmate | thủy thủ | Pairs directly with thuyền trưởng, thuyền phó and thủy thủ đoàn. |
+| critic (the model a Critique press asks) | người phản biện | On its plan card's Critique block. |
 | critique (a plan's) | phản biện |  |
 | custom API | API tùy chỉnh | |
 | decision model | mô hình quyết định |  |

@@ -91,6 +91,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | crew section (a runbook's guidance for crewmates) | Crew-Abschnitt | Masculine, plural "Crew-Abschnitte"; listed among a runbook's changed parts. |
 | Crew use (a secret's label for Always allowed or Asks you) | Nutzung durch die Crew | |
 | crewmate | Crewmitglied | Neuter, so "sein Crewmitglied", "es". |
+| critic (the model a Critique press asks) | Kritiker | On its plan card's Critique block. |
 | custom API | eigene API | A connection to a model server the person adds; "Eigene API hinzufügen". |
 | decision / note (card kinds) | Entscheidung / Notiz | |
 | Decision cards (a project's setting) / Ask me / Recommend defaults / Decide automatically | Entscheidungskarten / Mich fragen / Standards vorschlagen / Automatisch entscheiden | |

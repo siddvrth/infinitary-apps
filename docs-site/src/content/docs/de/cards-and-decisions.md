@@ -348,7 +348,9 @@ Drück ihn, damit ein unabhängiger Prüfer den Plan liest, bevor du ihn freigib
 Nichts wird freigegeben oder geschlossen.
 Die Karte verlässt deinen Stapel sofort, und die nächste Karte kommt nach oben; ihr Verlauf und der Feed sagen, dass die Kritik begonnen hat, und die Zeile des Planers sagt, welches Modell den Plan liest.
 Die Karte kommt zurück, sobald die Kritik da ist und der Planer darauf geantwortet hat, oder sofort, wenn die Kritik nicht laufen konnte; du kannst sie trotzdem vorher öffnen, aus der Zeile oder dem Verlauf ihrer Aufgabe, aus der Befehlssuche, von einem Handy, in einem Anruf oder mit einer Bitte an deinen ersten Offizier, und freigeben.
-Eine Kritik-Zeile am Ende der Karte, direkt über ihren Knöpfen, sagt, wie es um die Kritik steht: Sie zählt die Befunde nach Ernst, und der Planer überarbeitet dieselbe Karte: Er ändert den Plan, wo er zustimmt, fragt dich, wo nur deine Wahl entscheidet, und nimmt die Befunde zusammengeklappt in die Karte auf.
+Der Planer überarbeitet dieselbe Karte: Er ändert den Plan, wo er zustimmt, fragt dich, wo nur deine Wahl entscheidet, und nimmt zusammengeklappt in die Karte auf, was er aus jedem Befund gemacht hat.
+Die Karte beginnt dann mit dem, was die Kritik gefunden hat: wie viele Probleme ernst und wie viele erwähnenswert sind, jedes in einem Satz, und ob der Plan seitdem überarbeitet wurde.
+Was der Prüfer stattdessen tun würde, ist darunter zusammengeklappt, und alles bleibt auf jeder späteren Fassung der Karte, bis du erneut auf „Kritik“ drückst.
 Nachdem sich der Plan geändert hat, heißt der Knopf **Erneut kritisieren**.
 Automatisch entscheiden und Wischen drücken ihn nie.
 

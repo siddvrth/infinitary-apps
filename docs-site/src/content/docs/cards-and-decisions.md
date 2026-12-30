@@ -348,7 +348,9 @@ Press it to have an independent reviewer read the plan before you approve it: it
 Nothing is approved or closed.
 The card leaves your stack at once and the next card comes up; its thread and the feed say the critique started, and the planner's row says which model is reading the plan.
 The card comes back once the critique is in and the planner has answered it, or at once if the critique could not run; you can still open it early from its task's row or record, from command search, on a phone, on a call or by asking the first mate, and approve it.
-A Critique line at the end of the card, just above its buttons, says how the critique stands: it counts the findings by how serious they are, and the planner revises the same card: it changes the plan where it agrees, asks you where only your choice settles it, and folds the findings into the card.
+The planner revises the same card: it changes the plan where it agrees, asks you where only your choice settles it, and folds what it did about each finding into the card.
+The card then opens with what the critique found: how many problems are serious and how many worth raising, each in one sentence, and whether the plan was revised since.
+What the reviewer would do instead is folded under them, and all of it stays on every later version of the card until you press Critique again.
 After the plan changes, the button reads **Critique again**.
 Decide automatically and swiping never press it.
 

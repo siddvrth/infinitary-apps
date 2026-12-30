@@ -348,7 +348,9 @@ Appuie dessus pour qu’un relecteur indépendant lise le plan avant que tu l’
 Rien n’est approuvé ni fermé.
 La carte quitte ta pile tout de suite et la suivante apparaît ; son fil et le flux disent que la critique a commencé, et la ligne du planificateur dit quel modèle lit le plan.
 La carte revient une fois la critique arrivée et le planificateur y a répondu, ou tout de suite si la critique n’a pas pu se faire ; tu peux quand même l’ouvrir plus tôt depuis la ligne ou la fiche de sa tâche, depuis la recherche de commandes, depuis un téléphone, pendant un appel ou en le demandant au second, et l’approuver.
-Une ligne Critique en bas de la carte, juste au-dessus de ses boutons, dit où en est la critique : elle compte ses remarques selon leur gravité, et le planificateur révise la même carte : il change le plan là où il est d’accord, te demande là où seul ton choix tranche, et replie les remarques dans la carte.
+Le planificateur révise la même carte : il change le plan là où il est d’accord, te demande là où seul ton choix tranche, et replie dans la carte ce qu’il a fait de chaque remarque.
+La carte s’ouvre alors sur ce que la critique a trouvé : combien de problèmes sont graves et combien sont à considérer, chacun en une phrase, et si le plan a été révisé depuis.
+Ce que le relecteur ferait à la place est replié en dessous, et tout reste sur chaque version suivante de la carte jusqu’à ce que tu appuies de nouveau sur Critiquer.
 Une fois le plan changé, le bouton devient **Critiquer à nouveau**.
 Décider automatiquement et le balayage ne l’appuient jamais.
 

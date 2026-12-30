@@ -2142,7 +2142,7 @@ The visual rules are the design skill's (`components/cards/ResponseCard.prompt.m
   Two parts match when their markup does - tag names, attributes in any order, text with whitespace collapsed - as a multiset, so a part that only moved is not new.
   The name of a host picture copy (a fresh random name on every call),
   the host's fact strip and follow-up rows,
-  a plan card's Critique line and button,
+  a plan card's Critique block and button,
   and a Review finding card's Advice block and Advise button (`docs/delivery-rigor.md`,
   "Critiquing a plan" and "Advising on review findings") are ignored.
 - **What the captain sees.**
