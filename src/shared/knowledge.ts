@@ -443,6 +443,7 @@ export const knowledgeDirectionChangedSchema = z.object({
       text: z.string(),
       scope: scopeSchema,
       scopeName: z.string(),
+      until: knowledgeDirectionUntilSchema.optional(),
       confirmed: z.boolean(),
       paused: z.boolean(),
     })
