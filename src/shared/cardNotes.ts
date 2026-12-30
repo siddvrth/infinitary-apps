@@ -71,7 +71,8 @@ const wherePhrase = z.string().min(1).max(160);
  * plugins/frameDrawnScript.ts): the line holding the words or a picture's caption, the control the words are on, the
  * named picture or control beside them, the question and heading over them, the name of the preview they sit in and
  * what its controls are set to. The author's page wrote every word of it, so it only ever names what surrounds a
- * script-drawn pick (`noteWhere`, `cardNoteWhere.ts`), never a run card's row or a place in the saved body.
+ * script-drawn pick or what a whole preview is set to (`noteWhere`, `cardNoteWhere.ts`), never a run card's row or
+ * a place in the saved body.
  */
 export const noteDrawnSchema = z.object({
   line: wherePhrase.optional(),

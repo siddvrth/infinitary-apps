@@ -1080,12 +1080,20 @@ the host names those in the line after `as the card's own script drew it`,
 as `beside the picture "The banner in the store now", under heading "The new listing", in the part "Playable preview of the store listing", with "SHOW: Proposed", "DEVICE: Phone" chosen`,
 saves them on `where` and drops `drawn`.
 The page's own script could write any of those words, so each is bounded again, and none ever names a run card's row or stands for a place the saved body holds.
+A wrong place is worse than none, since nobody asks about it,
+so the frame names only what is surely the pick's own:
+a caption whose picture has no name, or its caption's words as its name, is not told as beside the next picture,
+and a heading that shares its box with other words hides every earlier heading of its level.
+A whole preview is found in the saved body by its first words, as many as a note quotes, however much its script drew after them,
+so its name in the body and the settings the frame sent are named beside its saved place.
 A window or phone app from before this sends none,
 and the line then says the card's own script draws the page,
 so its saved text does not hold the pick there,
 with the name of the part it sits in and the heading above it where the body has them.
 A place in a picture is found by the picture's own words, and one the script drew is named the same way (`landsOnPicture`, `cardNoteWhere.ts`).
-A whole part is found by the text its frame quotes, which reads a style's or script's code inside it too.
+Both sides count only the words the card itself holds:
+never a style's or script's code,
+and never what the app's own page code adds, such as a demo's Play button or the As built line under a select (`APP_WORDS`, `frameAnnotationScript.ts`).
 The first mate is told to give a note only to the task or item that place names, to ask in the card's thread when the place leaves it open, and to read where a note was written before telling a task to drop it, then search the tasks for the note's words and take it out of every task that place does not name (`HANDOFF`, `src/core/prompts/cardContract.ts`); `scripts/evals/notePlace.ts` checks it on a live turn (`docs/account-evaluation.md`, "Note place evaluation").
 The captain's reply receipt uses readable note labels and comments, not the model's positional detail or escaped text.
 The saved receipt stays readable after reload and Ask again, while the original detailed text remains the model's input.
@@ -1144,5 +1152,8 @@ a caption and a marked picture its script drew,
 in the window,
 and that caption and the whole preview,
 in the phones' card page.
+`tests/browser/card-preview-layouts.test.ts` draws cards in a frame of their own for the layouts where a neighbour could be named by mistake,
+a preview longer than the quote,
+and the words the app adds.
 `tests/browser/card-picture-marks.test.tsx` marks a drawing by keys in the real viewer, marks over the note being written, opens the viewer from the queued note, reads the note of a replaced picture, and reads the pictures a reply carries: one per marked picture, at its own size, with its marks drawn in.
 A journey in `tests/e2e/card-annotations.spec.ts` marks a card's picture by pointer and its drawing by keys, and reads the crewmate's side: each numbered place and one picture per marked picture.

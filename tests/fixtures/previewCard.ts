@@ -55,3 +55,40 @@ document.querySelector("figure").addEventListener("click", (event) => {
 });
 draw();
 </script>`;
+
+/**
+ * A preview whose script stacks what it draws: a heading alone over the icons, one that shares its box with a size,
+ * then banners a caption's height apart, some with no name of their own or only their caption's.
+ */
+export const LAYOUTS_NAME = "Playable preview of the banners";
+const banner = (name: string, at: string, caption: string) =>
+  `<div><img alt="${name}" src="${NIGHT}"><br><span data-at="${at}">${caption}</span></div>`;
+export const LAYOUTS_BODY = `<h3>${PREVIEW_HEADING}</h3>
+<figure aria-label="${LAYOUTS_NAME}"><div data-out="banners"></div></figure>
+<script>
+document.querySelector('[data-out="banners"]').innerHTML = '<h4>Icons</h4><p>Two sizes, <b data-at="icons">one per theme</b></p>'
+  + '<div><h4>Banner</h4><span>240 × 60</span></div><p>Shown on <b data-at="sized">every phone</b></p>'
+  + '<div style="margin-top:40px">${banner("", "unnamed", PREVIEW_CAPTION)}${banner("Proposed", "repeated", "Proposed")}${banner("The harbour in snow", "winter", "Winter")}</div>'
+  + '<div style="margin-top:40px"><img data-at="first" alt="The harbour in fog" src="${NIGHT}"><img alt="" src="${DAWN}"><p>Two old banners</p></div>'
+  + '<div style="margin-top:40px"><button type="button" aria-label="Shuffle the banners"><span data-at="shuffle">Shuffle</span></button> <span data-at="beside">Tries another order</span></div>'
+  + '<p style="margin-top:40px">When does it show?</p><div role="group"><span>After dark</span> <b data-at="grouped">in every city</b></div>'
+  + '<fieldset style="margin-top:40px"><legend>Which banner leads?</legend><label><input type="radio"> Night</label> <label><input type="radio" checked> Dawn</label><p style="margin-top:40px">Dawn sells more <b data-at="asked">in winter</b></p></fieldset>';
+</script>`;
+
+/** A preview whose own controls, held in the saved card, are longer than the 240 characters a note quotes. */
+export const LONG_PREVIEW_BODY = `<h3>${PREVIEW_HEADING}</h3>
+<figure aria-label="${PREVIEW_NAME}">
+  <div class="controls">${control("SHOW", "show", [
+    "The banner on a tablet held sideways",
+    "The banner on a tablet held upright",
+    "The banner on a phone held sideways",
+    "The banner on a phone held upright",
+    "The three pictures under the banner",
+    "The icon beside the name in a search",
+    "The icon on the home screen at night",
+  ])}</div>
+  <div data-out="shown"></div>
+</figure>
+<script>
+document.querySelector('[data-out="shown"]').innerHTML = "<p>${PREVIEW_CAPTION}</p>";
+</script>`;

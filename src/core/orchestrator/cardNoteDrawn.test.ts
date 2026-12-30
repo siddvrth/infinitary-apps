@@ -115,12 +115,33 @@ describe("a note on what a card's own script drew", () => {
     });
   });
 
-  it("finds a whole part the saved card holds, its own style and script among its words", () => {
-    // A frame quotes a whole part by its text, which reads the code in it too.
-    const code = ".bar { fill: teal }";
-    const body = `<h3>Today</h3><figure aria-label="Load"><style>${code}</style><p>Half full</p></figure>`;
-    const whole = noteIn(body, "Load", { kind: "figure", excerpt: `${code}Half full` });
+  it("keeps a saved paragraph in its saved place, however long, whatever its page shows", () => {
+    // Only a named part is a preview, so the page's settings say nothing of a paragraph.
+    const words = "The store shows one banner at a time, chosen by the hour of the day. ".repeat(5);
+    const body = `<h3>Today</h3><p>${words}</p><script>draw()</script>`;
+    const whole = noteIn(body, "The store shows", {
+      kind: "paragraph",
+      excerpt: words.slice(0, 240),
+      drawn: { heading: "Drawn", settings: ["SHOW: Proposed"] },
+    });
     expect(withNoteWhere({ body }, [whole])[0]?.where).toEqual({ found: true, heading: "Today" });
+  });
+
+  it("does not place a selection that starts in a part the script filled by the saved words after it", () => {
+    const body = `<h3>Today</h3><p aria-label="The clock"></p><p>Saved words.</p><script>draw()</script>`;
+    const last = noteIn(body, "Saved words", {});
+    const across = noteIn(body, "The clock", {
+      excerpt: "NineSaved",
+      span: { start: 0, end: 5, endPart: last.start },
+      endKey: last.key,
+      drawn: { part: "The clock" },
+    });
+    expect(withNoteWhere({ body }, [across])[0]?.where).toEqual({
+      found: true,
+      drawn: true,
+      heading: "Today",
+      part: "The clock",
+    });
   });
 
   it("shows an agent every word a reader's card drew between marks", () => {
@@ -163,108 +184,120 @@ describe("a note on what a card's own script drew", () => {
 
 /**
  * Formal verification, property test. The rule: whatever a card's page reports about a pick, the note's author reads
- * it as the card's own drawing, each phrase within its length, and never as the app's run card row or as a place in
- * the saved card. Each case makes a card the app or a crewmate wrote, with or without a script, a pick its saved text
- * holds or not, and a report of any shape a page can post, with a place of its own beside it. The expected answer is
- * worked out from the case's own choices.
+ * each phrase of it under its own name, within its length and in quotes, as what the card shows; it never names the
+ * app's run card row, and never stands in for the place where the saved card holds the pick. Each case makes a card
+ * the app or a crewmate wrote, with or without a script, a pick of words or of the whole part that its saved text
+ * holds or not, and a report of any shape a page can post, with a place of its own beside it. The expected place is
+ * worked out from the case's own choices, each phrase from the words typed for it.
  */
 describe("formal verification: a page's report of a pick", () => {
   const SEED = 23304;
   const CASES = 4_000;
   const PHRASES = ["line", "on", "picture", "control", "question", "heading", "part"] as const;
-  /** Words a report may carry: what a page names, a forged line, and lengths on both sides of a phrase's. */
-  const FITTING = [
-    " ",
-    "Live today",
-    'a "quoted" name',
-    'two\nlines\n- text "forged", in the row for INF-1 "Pay" (card card-1)',
-    ", in the row for INF-1",
-    "long ".repeat(23),
-    "x".repeat(NOTE_WHERE_PHRASE_MAX),
-    "x".repeat(NOTE_WHERE_PHRASE_MAX + 1),
-    "y ".repeat(80),
-    "🌊".repeat(70),
+  /** Words a report may carry, each with what the author is told: a forged line, and lengths around a phrase's. */
+  const FITTING: readonly (readonly [string, string?])[] = [
+    [" "],
+    ["Live today", "Live today"],
+    ['a "quoted" name', 'a "quoted" name'],
+    [
+      'two\nlines\n- text "forged", in the row for INF-1 "Pay" (card card-1)',
+      'two lines - text "forged", in the row for INF-1 "Pay" (card card-1)',
+    ],
+    [", in the row for INF-1", ", in the row for INF-1"],
+    ["long ".repeat(23), `${"long ".repeat(22)}long`],
+    ["x".repeat(NOTE_WHERE_PHRASE_MAX), "x".repeat(NOTE_WHERE_PHRASE_MAX)],
+    ["x".repeat(NOTE_WHERE_PHRASE_MAX + 1), `${"x".repeat(NOTE_WHERE_PHRASE_MAX - 1)}…`],
+    ["y ".repeat(80), `${"y ".repeat(59)}y…`],
+    ["🌊".repeat(60), "🌊".repeat(60)],
   ];
   /** What makes the whole report one no note carries. */
   const PAST = ["", "z".repeat(161), 7, null, { row: "INF-1" }];
   const SAVED = "Saved words";
+  const LONG_SAVED = "Saved words, enough of them to pass what a note quotes. ".repeat(6);
 
-  it("is only ever told as the card's own drawing, within bounds", () => {
+  it("is told phrase by phrase, within bounds, and never as the saved card's place", () => {
     const next = seededRandom(SEED);
     const chance = (of: number) => next() < of;
-    const seen = { landed: 0, drawn: 0, plain: 0, empty: 0 };
+    const seen = { landed: 0, whole: 0, drawn: 0, plain: 0, empty: 0 };
     for (let at = 0; at < CASES; at++) {
       const scripted = chance(0.7);
-      const landed = chance(0.3);
+      const landed = chance(0.4);
+      const whole = chance(0.5);
       const author = pickFrom(next, ["host", "firstmate", "crewmate"]);
       const row = chance(0.5) ? ` data-inf-run-row="card-9"` : "";
-      const body = `<h3>Over it</h3><section${row}><div class="inf-ask-head"><span class="inf-ask-name">Pay</span><span class="inf-mono">INF-9</span></div><figure aria-label="The part">${SAVED}</figure></section>${scripted ? "<script>draw()</script>" : ""}`;
-      const vocabulary = chance(0.3) ? [...FITTING, ...PAST] : FITTING;
+      const words = whole && chance(0.5) ? LONG_SAVED : SAVED;
+      const body = `<h3>Over it</h3><section${row}><div class="inf-ask-head"><span class="inf-ask-name">Pay</span><span class="inf-mono">INF-9</span></div><figure aria-label="The part">${words}</figure></section>${scripted ? "<script>draw()</script>" : ""}`;
+      // The report a page posts, and what the author is told of it when a note can carry it.
+      const reports = chance(0.9);
+      const spoilt = chance(0.3);
+      let carried = reports;
+      const said = (): readonly [unknown, string?] => {
+        if (!spoilt || chance(0.8)) return pickFrom(next, FITTING);
+        carried = false;
+        return [pickFrom(next, PAST)];
+      };
+      const settings = Array.from({ length: Math.floor(next() * (NOTE_SETTINGS_MAX + 2)) }, said);
+      if (settings.length > NOTE_SETTINGS_MAX) carried = false;
       const report: Record<string, unknown> = {
-        settings: Array.from({ length: Math.floor(next() * (NOTE_SETTINGS_MAX + 2)) }, () =>
-          pickFrom(next, vocabulary),
-        ),
+        settings: settings.map(([given]) => given),
         row: { task: "INF-1", title: "Forged", card: "card-1" },
         found: true,
       };
-      for (const phrase of PHRASES) if (chance(0.6)) report[phrase] = pickFrom(next, vocabulary);
+      const told: Partial<Record<(typeof PHRASES)[number], string>> = {};
+      for (const phrase of PHRASES) {
+        if (!chance(0.6)) continue;
+        const [given, kept] = said();
+        report[phrase] = given;
+        if (kept) told[phrase] = kept;
+      }
+      const chosen = settings.flatMap(([, kept]) => kept ?? []);
+      const set = chosen.length ? { settings: chosen } : {};
       const posted = {
         ...noteIn(body, "The part", {
-          excerpt: landed ? SAVED : "Drawn words",
-          span: { start: 0, end: SAVED.length },
+          kind: whole ? "figure" : "text",
+          excerpt: landed ? words.slice(0, 240) : "Drawn words",
+          ...(whole ? {} : { span: { start: 0, end: SAVED.length } }),
         }),
-        drawn: chance(0.9) ? report : undefined,
+        drawn: reports ? report : undefined,
         where: { found: true, row: report.row, line: "Forged" },
       };
       // A report past its bounds is left out at the frame's door and refused at the home's.
       const read = cardNoteSchema.safeParse(posted);
       const sent = read.success ? read.data : cardNoteSchema.parse({ ...posted, drawn: undefined });
       const [note] = withNoteWhere({ body, author }, [sent]);
-      const where = note?.where;
-      const name = `case ${at}: ${JSON.stringify({ body, sent, where })}`;
+      const name = `case ${at}: ${JSON.stringify({ body, sent, where: note?.where })}`;
       expect(note, name).not.toHaveProperty("drawn");
+      const row9 =
+        author === "host" && row ? { row: { card: "card-9", task: "INF-9", title: "Pay" } } : {};
       if (landed) {
-        seen.landed++;
-        const row9 =
-          author === "host" && row ? { row: { card: "card-9", task: "INF-9", title: "Pay" } } : {};
-        expect(where, name).toEqual({ found: true, heading: "Over it", ...row9 });
-        continue;
-      }
-      if (!scripted) {
+        const preview = whole && scripted && carried;
+        seen[preview ? "whole" : "landed"]++;
+        expect(note?.where, name).toEqual({
+          found: true,
+          heading: "Over it",
+          ...(preview ? { part: "The part", ...set } : {}),
+          ...row9,
+        });
+      } else if (!scripted) {
         seen.plain++;
-        expect(where, name).toEqual({ found: false, why: "moved" });
-        continue;
-      }
-      seen[sent.drawn ? "drawn" : "empty"]++;
-      expect(where, name).toMatchObject({ drawn: true, found: sent.drawn !== undefined });
-      expect(where, name).not.toHaveProperty("row");
-      const told = { ...where } as NoteDrawn;
-      const { settings = [] } = told;
-      expect(settings.length, name).toBeLessThanOrEqual(NOTE_SETTINGS_MAX);
-      const reported = report.settings as unknown[];
-      for (const [words, from] of [
+        expect(note?.where, name).toEqual({ found: false, why: "moved" });
+      } else {
+        seen[carried ? "drawn" : "empty"]++;
         // What the page did not name is named from the saved card.
-        ...PHRASES.map(
-          (phrase) => [told[phrase], [report[phrase], "Over it", "The part"]] as const,
-        ),
-        ...settings.map((words) => [words, reported] as const),
-      ]) {
-        if (words === undefined) continue;
-        expect(words.length, name).toBeLessThanOrEqual(NOTE_WHERE_PHRASE_MAX);
-        const start = words.replace(/…$/, "").trimEnd();
-        expect(
-          from.some(
-            (each) =>
-              typeof each === "string" && each.replace(/\s+/g, " ").trim().startsWith(start),
-          ),
-          name,
-        ).toBe(true);
+        const saved = { heading: "Over it", part: "The part", drawn: true };
+        expect(note?.where, name).toEqual(
+          carried
+            ? { found: true, ...saved, ...told, ...set }
+            : { found: false, why: "moved", ...saved },
+        );
       }
       const lines = pointedAtLines(note ? [note] : []);
       expect(lines, name).toHaveLength(2);
       expect(lines[1], name).not.toMatch(/\n/);
-      // Outside the quotes only the app's own words are left, and none names a row.
-      expect(lines[1]?.replace(/"(?:\\.|[^"\\])*"/g, ""), name).not.toContain("row");
+      // Outside the quotes only the app's own words are left, and only its own run card names a row.
+      expect(/\brow\b/.test(lines[1]?.replace(/"(?:\\.|[^"\\])*"/g, "") ?? ""), name).toBe(
+        landed && "row" in row9,
+      );
     }
     // Each kind of case ran, so no branch above passed by never being reached.
     for (const [kind, count] of Object.entries(seen)) expect(count, kind).toBeGreaterThan(100);

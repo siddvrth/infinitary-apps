@@ -16,6 +16,7 @@ export const FRAME_DRAWN_SCRIPT = `
   var DRAWN_CONTROL = 'button,a[href],input,select,textarea,summary,[role=button],[role=link],[role=tab],[role=switch],[role=radio],[role=checkbox],[role=option],[role=slider]';
   var DRAWN_CHOSEN = '[aria-pressed=true],[aria-checked=true],[aria-selected=true],[aria-current]:not([aria-current=false]),input:checked,input[type=range],select';
   var DRAWN_GROUP = 'fieldset,[role=group],[role=radiogroup]';
+  var DRAWN_HEADING = 'h1,h2,h3,h4,h5,h6';
   function drawnClean(text) { return (text || '').replace(/\\s+/g, ' ').trim(); }
   function drawnCut(text) { return text.length <= ${NOTE_WHERE_PHRASE_MAX} ? text : text.slice(0, ${NOTE_WHERE_PHRASE_MAX - 1}).trimEnd() + '\\u2026'; }
   function drawnSeen(el) { return el.getClientRects().length > 0 && (!el.checkVisibility || el.checkVisibility({ visibilityProperty: true })); }
@@ -56,30 +57,37 @@ export const FRAME_DRAWN_SCRIPT = `
     var x = Math.max(0, a.left - b.right, b.left - a.right), y = Math.max(0, a.top - b.bottom, b.top - a.bottom);
     return Math.sqrt(x * x + y * y);
   }
-  // The picture or control nearest the words, in the smallest box that holds one: two captioned pictures side by side
-  // stand in two boxes, so a caption never takes its neighbour's picture.
+  // The picture or control nearest the words, in the smallest box that shows a picture or has a control in reach. That
+  // box is the words' own even when it names nothing new, such as a banner with no name or its caption's: the next
+  // box out holds a neighbour's.
   function drawnBeside(from, rect, said) {
     for (var box = from.parentElement; box; box = box.parentElement) {
-      var nearest = null, gap = ${BESIDE_PX};
+      var nearest = null, gap = ${BESIDE_PX}, tied = false, shows = false;
       box.querySelectorAll('img,svg,canvas,' + DRAWN_CONTROL).forEach(function(el) {
         if (el.contains(from) || el.parentElement.closest('svg,' + DRAWN_CONTROL) || !drawnSeen(el)) return;
-        var name = drawnName(el), away = drawnGap(rect, el.getBoundingClientRect());
-        if (!name || said.indexOf(name) >= 0 || away > gap || (nearest && away === gap)) return;
-        gap = away; nearest = { picture: !el.matches(DRAWN_CONTROL), name: name };
+        var away = drawnGap(rect, el.getBoundingClientRect());
+        if (!el.matches(DRAWN_CONTROL)) shows = true;
+        if (away > gap) return;
+        tied = Boolean(nearest) && away === gap;
+        gap = away; nearest = el;
       });
-      if (nearest) return nearest;
+      var name = nearest && !tied ? drawnName(nearest) : '';
+      if (name && said.indexOf(name) < 0) return { picture: !nearest.matches(DRAWN_CONTROL), name: name };
+      if (nearest || shows) return null;
     }
     return null;
   }
+  // The last heading over the pick that stands alone. One passed over, in a box with other words, may be the pick's own
+  // or a neighbour's, so past it only a higher heading is sure to be over both.
   function drawnHeading(from) {
-    var own = from.closest('h1,h2,h3,h4,h5,h6'), level = own ? Number(own.tagName[1]) : 7;
+    var own = from.closest(DRAWN_HEADING), level = own ? Number(own.tagName[1]) : 7;
     for (var el = own || from; el && el !== document.body; el = el.parentElement)
       for (var before = el.previousElementSibling; before; before = before.previousElementSibling) {
-        // A heading, or a box that holds a heading's words and nothing else.
-        var heading = /^H[1-6]$/.test(before.tagName) ? before : before.querySelector('h1,h2,h3,h4,h5,h6');
-        if (!heading || Number(heading.tagName[1]) >= level || !drawnSeen(heading)) continue;
-        var words = drawnWords(heading).words;
-        if (words && words === drawnWords(before).words) return words;
+        var over = [before].concat(Array.from(before.querySelectorAll(DRAWN_HEADING))).filter(function(heading) {
+          return heading.matches(DRAWN_HEADING) && Number(heading.tagName[1]) < level && drawnSeen(heading) && drawnWords(heading).words;
+        });
+        if (over.length && drawnWords(over[0]).words === drawnWords(before).words) return drawnWords(before).words;
+        over.forEach(function(heading) { level = Math.min(level, Number(heading.tagName[1])); });
       }
     return '';
   }
@@ -138,7 +146,7 @@ export const FRAME_DRAWN_SCRIPT = `
     if (words || el !== part) {
       var nearest = words ? drawnBlock(el) : el.parentElement;
       for (var box = nearest; box && box !== document.body && (box === nearest || box !== part); box = box.parentElement) {
-        var others = Array.from(box.querySelectorAll('img,svg,canvas')).filter(function(other) { return !other.contains(from) && (words || !el.contains(other)) && drawnName(other); });
+        var others = Array.from(box.querySelectorAll('img,svg,canvas')).filter(function(other) { return !other.contains(from) && (words || !el.contains(other)) && drawnSeen(other); });
         if (!words && others.length) break;
         var said = drawnWords(box, from, offset);
         if (said.words && said.words !== picked) line = drawnLine(said);
@@ -147,7 +155,7 @@ export const FRAME_DRAWN_SCRIPT = `
       var control = el.closest(DRAWN_CONTROL), group = el.closest(DRAWN_GROUP), beside = words || !line ? drawnBeside(from, rect, line || picked) : null;
       if (control) around.on = drawnCut(drawnName(control));
       if (beside) around[beside.picture ? 'picture' : 'control'] = drawnCut(beside.name);
-      if (group) around.question = drawnCut(drawnGroup(el));
+      if (group) around.question = drawnCut(drawnGroup(group));
       around.line = line;
     }
     around.heading = drawnCut(drawnHeading(el));

@@ -6,6 +6,7 @@ import {
   type CardNote,
   NOTE_SETTINGS_MAX,
   NOTE_WHERE_PHRASE_MAX,
+  type NoteDrawn,
   type NoteWhere,
 } from "./cardNotes";
 import { notePartIn, withoutQuestionWords } from "./cardNoteTargets";
@@ -98,7 +99,7 @@ export function noteWhere(card: NoteWhereBody, note: CardNote): NoteWhere | unde
     return missed?.scripted
       ? drawnWhere(missed, note)
       : { found: false, why: missed ? "moved" : "gone" };
-  const { body, start, part, texts } = reading;
+  const { body, start, part, texts, scripted } = reading;
   // The text node the picked words start in. A start at a node's very end opens the next node's
   // words, so the place is read there, though the frame's own boundary rule paints from the end.
   let at: { node: Node; offset: number } | undefined;
@@ -120,10 +121,15 @@ export function noteWhere(card: NoteWhereBody, note: CardNote): NoteWhere | unde
   const question = questionAbove(from, part);
   const heading = question ? undefined : headingAbove(from, part, body, start);
   const row = card.author === "host" ? runRow(from) : undefined;
+  // A whole preview is found by its first words, however much its script drew after them, so what it is and is set
+  // to are named beside its saved place.
+  const preview = scripted && !question && !note.span && note.drawn ? partName(part) : undefined;
   const words = {
     ...(line && line !== collapse(note.excerpt) ? { line } : {}),
     ...(question ? { question } : {}),
     ...(heading ? { heading } : {}),
+    ...(preview && preview !== collapse(note.excerpt) ? { part: preview } : {}),
+    ...(preview ? settingsTold(note.drawn) : {}),
     ...(row ? { row } : {}),
   };
   // A place with nothing to name beyond the part's own words adds nothing to the line.
@@ -141,9 +147,6 @@ function drawnWhere({ body, start, part }: Reading, note: CardNote): NoteWhere {
   const name = phrase(told?.part) ?? partName(part);
   const heading = phrase(told?.heading) ?? headingAbove(part, part, body, start);
   const line = phrase(told?.line);
-  const settings = told?.settings
-    ?.slice(0, NOTE_SETTINGS_MAX)
-    .flatMap((each) => phrase(each) ?? []);
   const around = {
     ...(line && line !== collapse(note.excerpt) ? { line } : {}),
     ...present({
@@ -152,12 +155,20 @@ function drawnWhere({ body, start, part }: Reading, note: CardNote): NoteWhere {
       control: phrase(told?.control),
       question: phrase(told?.question),
     }),
-    ...(settings?.length ? { settings } : {}),
+    ...settingsTold(told),
   };
   const within = present({ heading, part: name });
   return told && Object.keys({ ...around, ...within }).length
     ? { found: true, drawn: true, ...around, ...within }
     : { found: false, why: "moved", drawn: true, ...within };
+}
+
+/** What the frame said its controls were set to, each bounded again since a view sent it. */
+function settingsTold(told: NoteDrawn | undefined): { settings?: string[] } {
+  const settings = (told?.settings ?? [])
+    .slice(0, NOTE_SETTINGS_MAX)
+    .flatMap((each) => bounded(each) ?? []);
+  return settings.length ? { settings } : {};
 }
 
 /** Only the phrases that say something. */
@@ -227,16 +238,6 @@ function textOf(node: Node): string {
   return textNodes(node)
     .map((text) => text.data ?? "")
     .join("");
-}
-
-/**
- * A part's words as the frame quotes a whole one (`annotationWords`, `frameAnnotationScript.ts`): its
- * `textContent`, which reads a style's and a script's own text too, and never a template's.
- */
-function quotedText(node: Node): string {
-  if (node.type === ElementType.Text) return node.data ?? "";
-  if (!ELEMENT_TYPES.has(node.type) || tag(node) === "template") return "";
-  return (node.children ?? []).map(quotedText).join("");
 }
 
 /** Every element in a node, itself first, in document order, never inside a template. */
@@ -314,14 +315,16 @@ function landsOnExcerpt({ texts, part, scripted }: Reading, note: CardNote): boo
       // A part with no words of its own is quoted by its name, unless the card's script filled it.
       (!drawn && (!scripted || emptyPartWords(part).includes(note.excerpt))) ||
       drawn.slice(0, EXCERPT_MAX) === note.excerpt ||
-      quotedText(part).slice(0, EXCERPT_MAX) === note.excerpt ||
       (tag(part) === "tr" && rowWords(part).slice(0, EXCERPT_MAX) === note.excerpt)
     );
   const { start, end, endPart } = note.span;
   if (start > drawn.length) return false;
-  // A range ending in a later part reads on past this one, so this part's tail opens the excerpt.
-  if (endPart !== undefined)
-    return note.excerpt.startsWith(drawn.slice(start).slice(0, EXCERPT_MAX));
+  // A range ending in a later part reads on past this one, so this part's tail opens the excerpt. A pick starts on
+  // a word, so a tail with none is a part the card's script filled.
+  if (endPart !== undefined) {
+    const tail = drawn.slice(start);
+    return tail.trim() !== "" && note.excerpt.startsWith(tail.slice(0, EXCERPT_MAX));
+  }
   return end <= drawn.length && drawn.slice(start, end).slice(0, EXCERPT_MAX) === note.excerpt;
 }
 

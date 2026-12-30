@@ -1,5 +1,27 @@
 import { BODY_PART_START } from "../cardNotes";
 
+/**
+ * What the app's own page code adds to a card's body with words of its own: a demo's Play button, a sound's Listen
+ * button, the lines under a select, a written answer's count, a private detail's label, and a shared card's votes.
+ * The host reads the saved body, which holds none of them (`partTexts`, cardNoteWhere.ts), so counting one here
+ * moves every later note off its words.
+ */
+const APP_WORDS = [
+  "demo-play",
+  "sound-play",
+  "as-built",
+  "recommendation",
+  "advice-was",
+  "advice-pick",
+  "write-in-count",
+  "private-label",
+  "vote-list",
+  "vote-count",
+  "vote-under",
+]
+  .map((name) => `[data-inf-${name}]`)
+  .join();
+
 /** Trusted bridge code: targets and offsets only. Comments never enter this document. */
 export const FRAME_ANNOTATION_SCRIPT = `
   var annotation = { enabled: false, mode: false, index: -1, current: null, queued: [], offered: false };
@@ -30,12 +52,13 @@ export const FRAME_ANNOTATION_SCRIPT = `
     var start = el.getAttribute('data-inf-target') || el.getAttribute('data-inf-words');
     return start === null ? ${BODY_PART_START} : Number(start);
   }
-  // A part's text nodes as the host counts them (partTexts, cardNoteWhere.ts): no script's or style's, and the
-  // body's from its first words, since the served document opens its body with a line break the host never saw.
+  // A part's text nodes as the host counts them (partTexts, cardNoteWhere.ts): no script's or style's, none the app
+  // added, and the body's from its first words, since the served document opens its body with a line break the host
+  // never saw.
   function annotationTexts(el) {
     var walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node, texts = [];
     while ((node = walk.nextNode())) {
-      if (/^(script|style)$/i.test(node.parentNode.nodeName)) continue;
+      if (/^(script|style)$/i.test(node.parentNode.nodeName) || node.parentElement.closest('${APP_WORDS}')) continue;
       if (el === document.body && !texts.length && !node.data.trim()) continue;
       texts.push(node);
     }
@@ -88,8 +111,8 @@ export const FRAME_ANNOTATION_SCRIPT = `
   // A row's own text runs its cells' words together ("Browser testsLinuxFailed"), so a whole row reads each
   // cell's words apart; the host reads a row's words the same way to find the note's place (cardNoteWhere.ts).
   function annotationWords(el) {
-    if (el.tagName !== 'TR') return el.textContent;
-    return Array.from(el.cells, function(cell) { return cell.textContent.replace(/\\s+/g, ' ').trim(); }).filter(Boolean).join(' \\u00b7 ');
+    if (el.tagName !== 'TR') return annotationTexts(el).map(function(node) { return node.data; }).join('');
+    return Array.from(el.cells, function(cell) { return annotationWords(cell).replace(/\\s+/g, ' ').trim(); }).filter(Boolean).join(' \\u00b7 ');
   }
   // keys: picked by keys in visual mode, so the host gives focus back to the words after Queue.
   function pickAnnotation(el, span, focusComment, keys) {
