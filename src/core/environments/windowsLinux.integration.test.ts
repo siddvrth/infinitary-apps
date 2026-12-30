@@ -350,6 +350,32 @@ it.skipIf(process.platform !== "win32" || !RUNTIME)(
   OPEN_MS,
 );
 
+// Bug: Windows' refusal of an account outside the Hyper-V Administrators read as no answer at all, so
+// nobody was told the step only a person can take. `runas` at this level leaves the groups out of a program's rights.
+it.skipIf(process.platform !== "win32" || RUNTIME !== "hyperv")(
+  "says that an account Hyper-V refuses needs access",
+  async () => {
+    const folder = scratchDir("no-access-");
+    const said = join(folder, "said");
+    const driver = pathToFileURL(resolve("worker-environments/drivers/windows/hyperv.ts")).href;
+    writeFileSync(
+      join(folder, "ask.mjs"),
+      `import { renameSync, writeFileSync } from "node:fs";
+import { HyperV } from ${JSON.stringify(driver)};
+const answer = await new HyperV("", "", () => process.env).host().catch((error) => error.failure ?? String(error));
+writeFileSync("part", JSON.stringify(answer));
+renameSync("part", "said");\n`,
+    );
+    writeFileSync(
+      join(folder, "ask.cmd"),
+      `@cd /d "%~dp0"\r\n@"${process.execPath}" ask.mjs 2> failed\r\n`,
+    );
+    execFileSync("runas.exe", ["/trustlevel:0x20000", join(folder, "ask.cmd")], { env: hostEnv() });
+    await vi.waitUntil(() => existsSync(said), { timeout: 50_000, interval: 200 });
+    expect(JSON.parse(readFileSync(said, "utf8"))).toMatchObject({ field: "access", retry: false });
+  },
+);
+
 // Bug: as Git's ssh ended, it told its way there to hang up, and that ended every program whose
 // parent once had the same number. The number is not ours to choose, so a child stands for them here.
 it.skipIf(process.platform !== "win32" || RUNTIME !== "hyperv")(

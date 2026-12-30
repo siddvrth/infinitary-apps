@@ -76,10 +76,16 @@ export const NEEDS_ACCESS = "access";
 /** The field of the failure of a computer without Git for Windows, or one installed without its own OpenSSH. */
 export const NEEDS_GIT = "git";
 
-/** `Get-VM` finds nothing for an account without the right to look, so the host is asked first. */
+/**
+ * `Get-VM` finds nothing for an account without the right to look, so the host is asked first. Its refusal
+ * comes with no category of its own and in Windows' language, so what this sign-in may use tells it from
+ * a failure: only administrators and the Hyper-V Administrators are let in.
+ */
 const HOST = `if (!(Get-Command Get-VMHost -ErrorAction SilentlyContinue)) { '{"off":true}'; exit 0 }
 try { $of = Get-VMHost } catch {
-  if ($_.CategoryInfo.Category -eq 'PermissionDenied') { '{"denied":true}'; exit 0 }
+  $me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+  $let = 'S-1-5-32-544', 'S-1-5-32-578' | Where-Object { $me.IsInRole([Security.Principal.SecurityIdentifier]$_) }
+  if (!$let) { '{"denied":true}'; exit 0 }
   throw
 }
 $networks = @(Get-VMSwitch | Where-Object { $_.Id -eq $given.network -or $_.Name -eq $given.network })
