@@ -1105,7 +1105,6 @@ export async function startGitHubStub(
           }
           // One pull request workflow's runs, each a check suite, finished
           // once every check run in it has.
-          const numbers = [...new Set(checkRuns.flatMap((check) => check.run ?? []))];
           const target = [...opened.values(), ...(anyPull ? [anyPull] : [])].find((pull) => {
             if (pull.closed || pull.merged) return false;
             try {
@@ -1114,8 +1113,20 @@ export async function startGitHubStub(
               return false;
             }
           });
+          const moved =
+            target !== undefined &&
+            target !== anyPull &&
+            target.checksHead !== undefined &&
+            target.checksHead !== url.searchParams.get("head_sha");
+          const shown: readonly StubCheckRun[] =
+            (target === undefined || target === anyPull
+              ? undefined
+              : moved
+                ? openedChecks
+                : target.checks) ?? checkRuns;
+          const numbers = [...new Set(shown.flatMap((check) => check.run ?? []))];
           const branchOf = (number: number) => {
-            const branch = checkRuns.find((check) => check.run === number)?.branch;
+            const branch = shown.find((check) => check.run === number)?.branch;
             return branch
               ? { head_branch: branch, head_repository: { full_name: `${owner}/${name}` } }
               : {};
@@ -1124,13 +1135,13 @@ export async function startGitHubStub(
             id: number,
             run_number: number,
             check_suite_id: number,
-            workflow_id: 1,
-            name: "ci",
+            workflow_id: number % 100 === 2 ? 2 : 1,
+            name: number % 100 === 2 ? "docs" : "ci",
             event: "pull_request",
             ...branchOf(number),
             pull_requests: target ? [{ number: target.number }] : [],
             head_sha: url.searchParams.get("head_sha"),
-            status: runStatus(checkRuns.filter((check) => check.run === number)),
+            status: runStatus(shown.filter((check) => check.run === number)),
           }));
           send(200, { total_count: runs.length, workflow_runs: runs });
           return;
